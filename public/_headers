@@ -1,0 +1,9 @@
+# Cloudflare Pages _headers — applies these response headers to the live site.
+# / and /assets/* are the only paths Cloudflare needs; the SPA fallback means
+# every other route resolves to /index.html, and Pages applies these headers to it.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer-when-downgrade
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-XSS-Protection: 0
