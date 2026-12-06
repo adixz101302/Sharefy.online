@@ -93,7 +93,7 @@ export default function App() {
   }, [text, code, ready, publish])
 
   useEffect(() => {
-    document.title = room.code ? `${room.code} — Sharely` : 'Sharely — your clipboard, everywhere'
+    document.title = room.code ? `${room.code} — Sharefy` : 'Sharefy — your clipboard, everywhere'
   }, [room.code])
 
   const onChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -435,13 +435,13 @@ function Landing({
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
           <a
             href="#top"
-            className="sharely-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
+            className="sharefy-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
             onClick={(e) => {
               e.preventDefault()
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
           >
-            Sharely
+            Sharefy
           </a>
           <div className="hidden items-center gap-6 text-[13px] text-zinc-500 dark:text-zinc-400 sm:flex">
             <a href="#how" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition">
@@ -488,8 +488,8 @@ function Landing({
           </span>
 
           {/* brand wordmark — clean violet-family gradient, no glow */}
-          <h1 className="sharely-word sharely-word-mark relative mt-10 text-6xl tracking-tight pb-12 sm:pb-20 sm:text-8xl">
-            Sharely
+          <h1 className="sharefy-word sharefy-word-mark relative mt-10 text-6xl tracking-tight pb-12 sm:pb-20 sm:text-8xl">
+            Sharefy
           </h1>
           <p className="mt-3 text-[15px] font-medium text-violet-700/70 dark:text-violet-300/70 sm:text-[17px]">
             Your clipboard, everywhere you are.
@@ -693,8 +693,8 @@ function Landing({
       <footer className="border-t border-zinc-200 dark:border-zinc-800">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-5 py-8 sm:flex-row sm:justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="sharely-word text-[16px] leading-none font-bold text-violet-600 dark:text-violet-400">
-              Sharely
+            <span className="sharefy-word text-[16px] leading-none font-bold text-violet-600 dark:text-violet-400">
+              Sharefy
             </span>
             <span className="text-[13px] font-medium text-zinc-500 dark:text-zinc-400">
               — your clipboard, everywhere

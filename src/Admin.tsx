@@ -4,12 +4,12 @@ import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type 
 import { auth, db } from './firebase'
 import type { ShareFile } from './useRoom'
 
-// The Sharely admin panel. It is NOT linked anywhere in the UI on purpose — you
+// The Sharefy admin panel. It is NOT linked anywhere in the UI on purpose — you
 // open it only via the secret URL (?admin=<token>). The token is baked into the
 // public bundle, so this hides the panel from casual browsing, not from someone
 // who inspects the source; the truly locked version is Firebase/Google sign-in.
 //
-// Because all of Sharely's data lives in RTDB (rooms/ + feedback/), this panel
+// Because all of Sharefy's data lives in RTDB (rooms/ + feedback/), this panel
 // is a real ops tool: an overview of everything in the database, the live
 // feedback inbox, and a browser for all share rooms with the ability to purge
 // them — the manual cleanup the app has no automatic equivalent for.
@@ -190,9 +190,9 @@ export default function Admin({
           <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-5">
             <button
               onClick={onBack}
-              className="sharely-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
+              className="sharefy-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
             >
-              Sharely
+              Sharefy
             </button>
             <button
               onClick={() => setDark((d) => !d)}
@@ -220,7 +220,7 @@ export default function Admin({
               onClick={onBack}
               className="text-[13px] text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
             >
-              ← Back to Sharely
+              ← Back to Sharefy
             </button>
           </div>
 
@@ -564,7 +564,7 @@ function FeedbackCard({ entry, onRemove }: { entry: FeedbackEntry; onRemove: () 
           </p>
           {reply && entry.email && (
             <a
-              href={`mailto:${entry.email}?subject=${encodeURIComponent(`Re: [Sharely] ${entry.topic}`)}`}
+              href={`mailto:${entry.email}?subject=${encodeURIComponent(`Re: [Sharefy] ${entry.topic}`)}`}
               className="mt-3 inline-block rounded-xl bg-zinc-900 px-3.5 py-2 text-[13px] font-medium text-white transition hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
             >
               Reply by email
