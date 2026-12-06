@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { getDatabase, type Database } from 'firebase/database'
+import { getAuth, type Auth } from 'firebase/auth'
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 
 const config = {
@@ -17,6 +18,7 @@ const config = {
 export const firebaseEnabled = Boolean(config.apiKey && config.databaseURL)
 
 export let db: Database | null = null
+export let auth: Auth | null = null
 if (firebaseEnabled) {
   try {
     const app = initializeApp(config)
@@ -32,8 +34,10 @@ if (firebaseEnabled) {
     }
 
     db = getDatabase(app)
+    auth = getAuth(app)
   } catch (err) {
     console.error('[firebase] init failed, falling back to local mode:', err)
     db = null
+    auth = null
   }
 }

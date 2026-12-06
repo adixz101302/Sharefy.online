@@ -1,6 +1,7 @@
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react'
 import { onValue, ref, remove } from 'firebase/database'
-import { db } from './firebase'
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
+import { auth, db } from './firebase'
 import type { ShareFile } from './useRoom'
 
 // The Sharely admin panel. It is NOT linked anywhere in the UI on purpose — you
@@ -52,12 +53,35 @@ export default function Admin({
   const [roomsLoading, setRoomsLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [topic, setTopic] = useState('all')
+  const [user, setUser] = useState<User | null>(null)
+  const [authBusy, setAuthBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   // tick every second so "time left / ago" labels stay fresh
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
+
+  // Track sign-in so the destructive controls are shown only to a signed-in
+  // user — the same account the hardened database rules require.
+  useEffect(() => {
+    if (!auth) return
+    return onAuthStateChanged(auth, (u) => {
+      setUser(u)
+      if (u) setError(null)
+    }, () => setUser(null))
+  }, [])
+
+  const signIn = async () => {
+    if (!auth) return
+    setAuthBusy(true)
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider())
+    } finally {
+      setAuthBusy(false)
+    }
+  }
 
   useEffect(() => {
     if (!db) {
@@ -111,21 +135,38 @@ export default function Admin({
     }
   }, [])
 
+  const requireAuth = (action: string): boolean => {
+    if (user) return true
+    setError(action + ' needs you to be signed in — use the button below.')
+    return false
+  }
+
   const purgeRoom = (code: string) => {
     if (!db) return
+    if (!requireAuth(`Purging room ${code}`)) return
     if (!window.confirm(`Purge room ${code}? This deletes its note, files, and clears everyone in it.`)) return
     remove(ref(db, `rooms/${code}`)).catch(() => {})
   }
   const purgeAllRooms = () => {
     if (!db || Object.keys(rooms).length === 0) return
+    if (!requireAuth('Purging all rooms')) return
     if (!window.confirm(`Purge ALL ${Object.keys(rooms).length} rooms? This cannot be undone.`)) return
     Object.keys(rooms).forEach((c) => remove(ref(db!, `rooms/${c}`)).catch(() => {}))
   }
   const clearAllFeedback = () => {
     if (!db) return
     if (Object.keys(entries).length === 0) return
+    if (!requireAuth('Clearing all feedback')) return
     if (!window.confirm('Clear all feedback messages?')) return
     Object.keys(entries).forEach((id) => remove(ref(db!, `feedback/${id}`)).catch(() => {}))
+  }
+  const removeFeedback = (id: string) => {
+    if (!db) return
+    if (!requireAuth('Deleting a message')) return
+    remove(ref(db, `feedback/${id}`)).catch(() => {})
+  }
+  const signOutUser = () => {
+    if (auth) signOut(auth).catch(() => {})
   }
 
   const overview = useMemo(() => {
@@ -183,6 +224,39 @@ export default function Admin({
             </button>
           </div>
 
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+            {user ? (
+              <>
+                <span className="flex items-center gap-2 text-[13px] text-zinc-600 dark:text-zinc-300">
+                  <span className="size-2 rounded-full bg-emerald-500" />
+                  Signed in as <strong className="font-semibold">{user.email}</strong>
+                </span>
+                <button
+                  onClick={signOutUser}
+                  className="text-[12px] text-zinc-400 transition hover:text-zinc-900 dark:hover:text-zinc-100"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="text-[13px] text-zinc-500 dark:text-zinc-400">
+                  Deleting shares or messages needs your account — sign in with Google to enable it.
+                </span>
+                <button
+                  onClick={signIn}
+                  disabled={!auth || authBusy}
+                  className="rounded-lg bg-zinc-900 px-3 py-1.5 text-[12px] font-medium text-white transition enabled:hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-zinc-900 dark:enabled:hover:bg-zinc-200"
+                >
+                  {authBusy ? 'Signing in…' : auth ? 'Sign in with Google' : 'Auth not configured'}
+                </button>
+              </>
+            )}
+            {error && (
+              <span className="w-full text-[12px] text-amber-600 dark:text-amber-400">{error}</span>
+            )}
+          </div>
+
           <div className="mt-6 flex gap-1 rounded-xl bg-zinc-200/60 p-1 dark:bg-zinc-800/60">
             {(['overview', 'feedback', 'rooms'] as Tab[]).map((t) => (
               <button
@@ -224,7 +298,7 @@ export default function Admin({
                 topic={topic}
                 setTopic={setTopic}
                 onClearAll={clearAllFeedback}
-                onRemove={(id) => remove(ref(db!, `feedback/${id}`)).catch(() => {})}
+                onRemove={removeFeedback}
               />
             )}
             {tab === 'rooms' && (
