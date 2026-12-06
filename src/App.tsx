@@ -1,0 +1,789 @@
+import {
+  ChangeEvent,
+  Dispatch,
+  FormEvent,
+  SetStateAction,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
+import { useRoom, type Room, type ShareFile, ROOM_TTL_HOURS } from './useRoom'
+import Feedback from './Feedback'
+import Admin from './Admin'
+
+const NOTE_KEY = 'mininic:note'
+const THEME_KEY = 'mininic:theme'
+
+// human-readable TTL that tracks whatever VITE_SHARE_TTL_HOURS is set to
+const TTL_LABEL =
+  ROOM_TTL_HOURS % 24 === 0 ? `${ROOM_TTL_HOURS / 24} day${ROOM_TTL_HOURS === 24 ? '' : 's'}` : `${ROOM_TTL_HOURS} hour${ROOM_TTL_HOURS === 1 ? '' : 's'}`
+
+export default function App() {
+  const [dark, setDark] = useState(() => localStorage.getItem(THEME_KEY) !== 'light')
+  useEffect(() => {
+    localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light')
+  }, [dark])
+
+  const [text, setText] = useState(() => localStorage.getItem(NOTE_KEY) ?? '')
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const taRef = useRef<HTMLTextAreaElement | null>(null)
+  // set on user keystrokes, cleared by remote snapshots and room changes — so
+  // the stale local note in localStorage can't be republished into a room
+  const userEditedRef = useRef(false)
+
+  // remote snapshots replace the editor contents wholesale
+  const applySnapshot = useCallback((incoming: string) => {
+    userEditedRef.current = false
+    setText(incoming)
+  }, [])
+  const room = useRoom(applySnapshot)
+  const { code, ready, publish } = room
+  const [uploading, setUploading] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  // feedback is a public page — ?page=feedback deep-links it, like ?room= does.
+  // the admin panel is intentionally NOT linked anywhere; you reach it only by
+  // opening the secret URL (?admin=<token>). The token is baked into the bundle,
+  // so it is "hard to find," not cryptographically unbreakable — the truly
+  // locked version is Firebase/Google sign-in, which isn't wired up yet.
+  const pageParam = new URLSearchParams(location.search).get('page')
+  const adminParam = new URLSearchParams(location.search).get('admin')
+  const ADMIN_TOKEN = import.meta.env.VITE_ADMIN_TOKEN
+  const [feedback, setFeedback] = useState(() => pageParam === 'feedback')
+  const [admin, setAdmin] = useState(
+    () => !!ADMIN_TOKEN && !!adminParam && adminParam === ADMIN_TOKEN,
+  )
+
+  const setPage = (next: 'feedback' | null) => {
+    setFeedback(next === 'feedback')
+    setAdmin(false)
+    const url = new URL(location.href)
+    url.searchParams.delete('admin')
+    if (next) url.searchParams.set('page', next)
+    else url.searchParams.delete('page')
+    history.replaceState(null, '', url)
+  }
+  const openFeedback = () => setPage('feedback')
+  const closePage = () => setPage(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg)
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => setToast(null), 2400)
+  }, [])
+
+  // local persistence — also the fallback when no room is open
+  useEffect(() => {
+    const id = setTimeout(() => localStorage.setItem(NOTE_KEY, text), 400)
+    return () => clearTimeout(id)
+  }, [text])
+
+  // push to the room, debounced so we don't write on every keystroke.
+  // Only publishes text the user actually typed in this room — otherwise a
+  // reload would republish the stale localStorage note over the real room.
+  useEffect(() => {
+    userEditedRef.current = false
+  }, [room.code])
+  useEffect(() => {
+    if (!code || !ready || !userEditedRef.current) return
+    const id = setTimeout(() => publish(text), 300)
+    return () => clearTimeout(id)
+  }, [text, code, ready, publish])
+
+  useEffect(() => {
+    document.title = room.code ? `${room.code} — Sharely` : 'Sharely — your clipboard, everywhere'
+  }, [room.code])
+
+  const onChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
+    userEditedRef.current = true
+    room.markTyping()
+    setText(e.target.value)
+  }
+
+  const copy = async () => {
+    if (!text) return showToast('Nothing to copy')
+    try {
+      await navigator.clipboard.writeText(text)
+      showToast('Copied')
+    } catch {
+      taRef.current?.select()
+      document.execCommand('copy')
+      showToast('Copied')
+    }
+  }
+
+  const download = () => {
+    if (!text) return showToast('Nothing to download')
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'note.txt'
+    a.click()
+    URL.revokeObjectURL(a.href)
+    showToast('Saved note.txt')
+  }
+
+  const clear = () => {
+    setText('')
+    room.publish('')
+    taRef.current?.focus()
+    showToast('Cleared')
+  }
+
+  const copyRoomLink = async () => {
+    const url = `${location.origin}${location.pathname}?room=${room.code}`
+    try {
+      await navigator.clipboard.writeText(url)
+      showToast('Link copied — open it on any device')
+    } catch {
+      window.prompt('Copy this link:', url)
+    }
+  }
+
+  const attachFiles = async (list: FileList | null) => {
+    if (!list || list.length === 0) return
+    if (!room.code) {
+      showToast('Start a share to attach files')
+      return
+    }
+    setUploading(true)
+    let inlined = false
+    let note = text
+    for (const file of Array.from(list)) {
+      // text-y files get pasted straight into the note too, so they can be
+      // copy-pasted across devices like any other text
+      const isTexty =
+        file.type.startsWith('text/') || /\.(txt|md|json|js|ts|tsx|jsx|py|c|cpp|h|java|rs|go|rb|sh|yml|yaml|css|html|csv|log|xml)$/i.test(file.name)
+      if (isTexty) {
+        try {
+          const content = await file.text()
+          note = note
+            ? `${note}\n\n--- ${file.name} ---\n${content}`
+            : `--- ${file.name} ---\n${content}`
+          inlined = true
+        } catch {
+          /* fall through — still attach it as a file */
+        }
+      }
+      await room.addFile(file)
+    }
+    if (inlined) {
+      userEditedRef.current = true
+      room.markTyping()
+      setText(note)
+    }
+    setUploading(false)
+    showToast(inlined ? 'Attached & pasted into the note' : 'Attached')
+  }
+
+  const downloadSharedFile = (f: ShareFile) => {
+    // atob returns a binary string — it must go through a Uint8Array,
+    // otherwise the Blob constructor UTF-8 re-encodes it and corrupts
+    // every byte above 0x7F (PDFs, images)
+    const bin = atob(f.data)
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    const blob = new Blob([bytes], { type: f.mime || 'application/octet-stream' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = f.name || 'file'
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0
+
+  const ghost =
+    'h-8 px-2.5 rounded-lg text-[13px] text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 ' +
+    'dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition'
+
+  return (
+    <div className={dark ? 'dark' : ''}>
+      <div className="min-h-dvh bg-zinc-100 dark:bg-zinc-950 transition-colors">
+        {admin ? (
+          <Admin dark={dark} setDark={setDark} onBack={closePage} />
+        ) : feedback ? (
+          <Feedback dark={dark} setDark={setDark} onBack={closePage} />
+        ) : !room.code ? (
+          <Landing room={room} dark={dark} setDark={setDark} openFeedback={openFeedback} />
+        ) : (
+          <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
+            <div className="w-full max-w-2xl">
+            <div
+              className="relative rounded-2xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.12)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_16px_40px_-16px_rgba(0,0,0,0.7)]"
+              onDragOver={(e) => {
+                e.preventDefault()
+                setDragging(true)
+              }}
+              onDragLeave={(e) => {
+                // relatedTarget is null when the pointer leaves the window —
+                // only clear the overlay when actually leaving the card
+                const rel = e.relatedTarget
+                if (rel instanceof Node && e.currentTarget.contains(rel)) return
+                setDragging(false)
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                setDragging(false)
+                void attachFiles(e.dataTransfer.files)
+              }}
+            >
+              {dragging && (
+                <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-violet-500/60 bg-violet-500/10 text-[14px] font-medium text-violet-600 dark:text-violet-300">
+                  Drop to attach
+                </div>
+              )}
+                <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-zinc-200 dark:border-zinc-800">
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={copyRoomLink}
+                      title="Copy share link"
+                      className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
+                    >
+                      <span className="font-mono text-[15px] font-semibold tracking-[0.18em] text-zinc-900 dark:text-zinc-50">
+                        {room.code}
+                      </span>
+                      <svg
+                        className="size-3.5 text-zinc-400"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <rect x="9" y="9" width="11" height="11" rx="2" />
+                        <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="flex items-center gap-1.5 text-[12px] text-zinc-400 dark:text-zinc-500 tabular-nums">
+                      <span
+                        className={`size-1.5 rounded-full ${
+                          !room.connected
+                            ? 'bg-red-500'
+                            : room.ready
+                              ? 'bg-emerald-500'
+                              : 'bg-amber-400 animate-pulse'
+                        }`}
+                      />
+                      {!room.connected ? 'Offline' : room.ready ? 'Live' : 'Connecting…'}
+                      {room.ready &&
+                        room.peers > 0 &&
+                        ` · ${room.peers} other${room.peers > 1 ? 's' : ''}`}
+                    </span>
+                    <button
+                      onClick={() => setDark((d) => !d)}
+                      aria-label="Toggle theme"
+                      className="size-8 grid place-items-center rounded-lg text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-500 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition"
+                    >
+                      <ThemeIcon dark={dark} />
+                    </button>
+                  </div>
+                </header>
+
+                <textarea
+                  ref={taRef}
+                  autoFocus
+                  spellCheck={false}
+                  value={text}
+                  onChange={onChange}
+                  placeholder="Type or paste here — links, code, notes, anything. It appears on every other device in this share."
+                  className="block w-full h-[45vh] min-h-[220px] px-5 py-4 bg-transparent text-[15px] leading-7 text-zinc-900 placeholder:text-zinc-300 dark:text-zinc-100 dark:placeholder:text-zinc-600 outline-none resize-none"
+                />
+
+                {Object.values(room.files).length > 0 && (
+                  <ul className="divide-y divide-zinc-100 border-t border-zinc-200 dark:divide-zinc-800/70 dark:border-zinc-800">
+                    {Object.values(room.files)
+                      .sort((a, b) => b.addedAt - a.addedAt)
+                      .map((f) => (
+                        <li key={f.id} className="flex items-center gap-3 px-5 py-2.5">
+                          <FileIcon mime={f.mime} />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
+                              {f.name}
+                            </p>
+                            <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                              {formatBytes(f.size)} · shared by anyone who has this link
+                            </p>
+                          </div>
+                          <button onClick={() => downloadSharedFile(f)} className={ghost}>
+                            Download
+                          </button>
+                          <button
+                            onClick={() => room.removeFile(f.id)}
+                            title="Remove this file"
+                            className={`${ghost} px-2`}
+                          >
+                            <svg
+                              className="size-4"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M18 6 6 18M6 6l12 12" />
+                            </svg>
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+
+                <footer className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-t border-zinc-200 dark:border-zinc-800">
+                  <p className="text-[12px] text-zinc-400 dark:text-zinc-500 tabular-nums">
+                    {words.toLocaleString()} words · {text.length.toLocaleString()} characters
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        void attachFiles(e.target.files)
+                        e.target.value = ''
+                      }}
+                    />
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploading}
+                      className={`${ghost} disabled:opacity-50`}
+                    >
+                      {uploading ? 'Attaching…' : 'Attach file'}
+                    </button>
+                    <button onClick={copy} className={ghost}>
+                      Copy
+                    </button>
+                    <button onClick={download} className={ghost}>
+                      Download
+                    </button>
+                    <button
+                      onClick={clear}
+                      className={`${ghost} text-red-500/80 hover:text-red-600 dark:text-red-400/80 dark:hover:text-red-400`}
+                    >
+                      Clear
+                    </button>
+                    <button onClick={room.leave} className={ghost}>
+                      Leave
+                    </button>
+                    <button
+                      onClick={openFeedback}
+                      className={`${ghost} text-violet-600 hover:text-violet-700 dark:text-violet-400 dark:hover:text-violet-300`}
+                    >
+                      Feedback
+                    </button>
+                  </div>
+                </footer>
+              </div>
+
+              {room.error && (
+                <p className="mt-4 text-center text-[13px] text-red-500 dark:text-red-400">
+                  {room.error}
+                </p>
+              )}
+              <p className="mt-5 text-center text-[12px] text-zinc-400 dark:text-zinc-600">
+                {room.enabled
+                  ? `Shares sync live · links expire after ${TTL_LABEL}`
+                  : 'Firebase not configured — running offline'}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div
+        aria-live="polite"
+        className={`pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-zinc-900 text-white text-[13px] shadow-lg dark:bg-white dark:text-zinc-900 transition-all duration-300 ${
+          toast ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+        }`}
+      >
+        {toast}
+      </div>
+    </div>
+  )
+}
+
+function Landing({
+  room,
+  dark,
+  setDark,
+  openFeedback,
+}: {
+  room: Room
+  dark: boolean
+  setDark: Dispatch<SetStateAction<boolean>>
+  openFeedback: () => void
+}) {
+  const [joinCode, setJoinCode] = useState('')
+  const [openFaq, setOpenFaq] = useState(0)
+
+  const onSubmitJoin = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (await room.join(joinCode)) setJoinCode('')
+  }
+
+  return (
+    <div>
+      {/* --- nav ---------------------------------------------------------------- */}
+      <nav className="sticky top-0 z-40 border-b border-zinc-200/70 bg-zinc-100/80 backdrop-blur-md dark:border-zinc-800/70 dark:bg-zinc-950/80">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
+          <a
+            href="#top"
+            className="sharely-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
+            onClick={(e) => {
+              e.preventDefault()
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          >
+            Sharely
+          </a>
+          <div className="hidden items-center gap-6 text-[13px] text-zinc-500 dark:text-zinc-400 sm:flex">
+            <a href="#how" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition">
+              How it works
+            </a>
+            <a href="#features" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition">
+              Features
+            </a>
+            <a href="#faq" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition">
+              FAQ
+            </a>
+            <button
+              onClick={openFeedback}
+              className="text-[13px] text-zinc-500 hover:text-zinc-900 transition dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Feedback
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setDark((d) => !d)}
+              aria-label="Toggle theme"
+              className="size-8 grid place-items-center rounded-lg text-zinc-400 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-500 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition"
+            >
+              <ThemeIcon dark={dark} />
+            </button>
+            <button
+              onClick={() => void room.create()}
+              disabled={!room.enabled}
+              className="h-8 rounded-lg bg-zinc-900 text-white text-[13px] font-medium px-3.5 hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 transition"
+            >
+              Start a share
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* --- hero --------------------------------------------------------------- */}
+      <section id="start" className="mx-auto max-w-6xl px-5 pt-20 pb-14 sm:pt-28">
+        <div className="mx-auto max-w-2xl text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-[12px] font-medium text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+            <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Live cross-device transfer · No sign-up
+          </span>
+
+          {/* brand wordmark — clean violet-family gradient, no glow */}
+          <h1 className="sharely-word sharely-word-mark relative mt-10 text-6xl tracking-tight pb-12 sm:pb-20 sm:text-8xl">
+            Sharely
+          </h1>
+          <p className="mt-3 text-[15px] font-medium text-violet-700/70 dark:text-violet-300/70 sm:text-[17px]">
+            Your clipboard, everywhere you are.
+          </p>
+
+          <p className="mt-4 text-[15px] leading-7 text-zinc-500 dark:text-zinc-400 sm:text-[16px]">
+            Copy on your phone, paste on your laptop — or the other way round. Share links,
+            snippets, code, notes, or files with anyone, in real time. No accounts, no apps to
+            install, just a link that stays live as it changes.
+          </p>
+
+          <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+            <button
+              onClick={() => void room.create()}
+              disabled={!room.enabled}
+              className="h-11 w-full px-5 rounded-xl bg-violet-600 text-white text-[14px] font-medium hover:bg-violet-500 shadow-[0_8px_24px_-8px_rgb(124_58_237_/_0.55)] disabled:opacity-40 disabled:cursor-not-allowed transition sm:w-auto"
+            >
+              Start a share
+            </button>
+            <form onSubmit={onSubmitJoin} className="flex items-center gap-2 w-full sm:w-auto">
+              <input
+                value={joinCode}
+                onChange={(e) => setJoinCode(cleanCodeInput(e.target.value))}
+                placeholder="LINK CODE"
+                inputMode="text"
+                autoComplete="off"
+                aria-label="Link code"
+                className="h-11 w-full min-w-0 flex-1 px-4 rounded-xl bg-white border border-zinc-300 text-[14px] font-mono tracking-[0.18em] uppercase text-zinc-900 placeholder:text-zinc-400 placeholder:tracking-[0.18em] outline-none focus:border-zinc-900 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:border-zinc-300 transition sm:w-44"
+              />
+              <button
+                type="submit"
+                disabled={!room.enabled || joinCode.length !== 6}
+                className="h-11 px-4 rounded-xl border border-zinc-300 text-[14px] font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 transition"
+              >
+                Join
+              </button>
+            </form>
+          </div>
+
+          <p className="mt-5 text-[12px] text-zinc-400 dark:text-zinc-600">
+            {room.enabled
+              ? `Shares sync live · links expire after ${TTL_LABEL} · nothing you share is stored longer than that`
+              : 'Firebase not configured — running in offline mode'}
+          </p>
+        </div>
+      </section>
+
+      {/* --- how it works -------------------------------------------------------- */}
+      <section id="how" className="border-t border-zinc-200 dark:border-zinc-800">
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+          <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            How it works
+          </h2>
+          <p className="mt-2 text-[14px] text-zinc-500 dark:text-zinc-400">
+            Three steps, no account, no installs.
+          </p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-3">
+            {[
+              {
+                n: '1',
+                t: 'Start a share',
+                d: 'Click “Start a share” and get a 6-letter code — anything you type or paste is already saved and syncing.',
+              },
+              {
+                n: '2',
+                t: 'Open it anywhere',
+                d: 'Send the link to your phone, tablet, or a friend’s browser — it opens in any device, no app download.',
+              },
+              {
+                n: '3',
+                t: 'Copy & paste across devices',
+                d: 'Type on one screen, paste on another, both ways. Keep editing and watch it update live.',
+              },
+            ].map(({ n, t, d }) => (
+              <div
+                key={n}
+                className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-zinc-800 dark:bg-zinc-900"
+              >
+                <span className="grid size-7 place-items-center rounded-lg bg-zinc-900 text-[13px] font-bold text-white dark:bg-white dark:text-zinc-900">
+                  {n}
+                </span>
+                <h3 className="mt-4 text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">
+                  {t}
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-6 text-zinc-500 dark:text-zinc-400">{d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- features ------------------------------------------------------------ */}
+      <section
+        id="features"
+        className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/40"
+      >
+        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+          <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            Built to be out of the way
+          </h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              [
+                'Phone ↔ PC, both ways',
+                'Copy on one device, paste on the other — links, snippets, code, notes. No cable, no Bluetooth, no app.',
+              ],
+              ['Live, not just once', 'Keep typing on one device and watch it update everywhere, in real time.'],
+              [
+                'No account, no app',
+                'Everything runs in the browser. Open the link on any phone, tablet, or PC and start pasting.',
+              ],
+              [
+                `${TTL_LABEL} links`,
+                `Shared content lives for ${TTL_LABEL}, then vanishes. No clutter, no cleanup.`,
+              ],
+              [
+                'Copy, attach, or download',
+                'Grab text to your clipboard, attach files up to 4 MB, or save anything as a .txt.',
+              ],
+              ['Plain text, no lock-in', 'Works with code, URLs, markdown, logs, or a full document — paste it anywhere, forever.'],
+            ].map(([t, d]) => (
+              <div
+                key={t}
+                className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-zinc-800 dark:bg-zinc-900"
+              >
+                <h3 className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">{t}</h3>
+                <p className="mt-1.5 text-[13px] leading-6 text-zinc-500 dark:text-zinc-400">{d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- faq ------------------------------------------------------------------ */}
+      <section id="faq" className="border-t border-zinc-200 dark:border-zinc-800">
+        <div className="mx-auto max-w-3xl px-5 py-16 sm:py-20">
+          <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            Questions
+          </h2>
+          <div className="mt-8 space-y-3">
+            {[
+              [
+                'What can I share?',
+                'Text — links, code, snippets, markdown, logs, a full document — plus files up to 4 MB: PDFs, images, docs. Attach one and anyone with the link can download it; text files also get pasted into the note. It’s a live bridge between devices, not a notepad.',
+              ],
+              ['Is it free?', 'Yes. No sign-up, no paywall, no ads. Open the link, type, done.'],
+              [
+                'Who can see my share?',
+                'Anyone who has the 6-letter link code. Codes are random, so treat a code like a password — don’t share it if the content is sensitive.',
+              ],
+              [
+                'How long does a share last?',
+                `${TTL_LABEL.charAt(0).toUpperCase() + TTL_LABEL.slice(1)} from the last activity, then it’s automatically deleted. Use Copy or Download to keep anything you need.`,
+              ],
+              [
+                'Is there a size limit?',
+                'Text: up to 200,000 characters per share — about 40,000 words, or a very long novel. Files: up to 4 MB each, so PDFs, images, and docs fit fine.',
+              ],
+              [
+                'Does it work offline?',
+                'Your last share stays on the device even without internet. Live sync between devices needs a connection.',
+              ],
+            ].map(([q, a], i) => (
+              <div
+                key={q}
+                className="rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+              >
+                <button
+                  onClick={() => setOpenFaq(openFaq === i ? -1 : i)}
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+                >
+                  <span className="text-[14px] font-medium text-zinc-900 dark:text-zinc-50">
+                    {q}
+                  </span>
+                  <svg
+                    className={`size-4 shrink-0 text-zinc-400 transition-transform ${
+                      openFaq === i ? 'rotate-180' : ''
+                    }`}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+                {openFaq === i && (
+                  <p className="px-5 pb-4 text-[13px] leading-6 text-zinc-500 dark:text-zinc-400">
+                    {a}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- footer ---------------------------------------------------------------- */}
+      <footer className="border-t border-zinc-200 dark:border-zinc-800">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-5 py-8 sm:flex-row sm:justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="sharely-word text-[16px] leading-none font-bold text-violet-600 dark:text-violet-400">
+              Sharely
+            </span>
+            <span className="text-[13px] font-medium text-zinc-500 dark:text-zinc-400">
+              — your clipboard, everywhere
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-zinc-400 dark:text-zinc-600">
+            <button
+              onClick={openFeedback}
+              className="transition hover:text-zinc-900 dark:hover:text-zinc-200"
+            >
+              Feedback &amp; queries
+            </button>
+            <span>React · Vite · Firebase · Built to be fast and quiet.</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  )
+}
+
+// Accepts either a bare code or a pasted link — if it looks like a URL, pull the
+// code out of ?room=; otherwise just keep the code letters/digits. The alphabet
+// deliberately drops I O 0 1 (the same set the generator uses).
+function cleanCodeInput(raw: string): string {
+  const value = raw.trim()
+  if (value.includes('://') || value.startsWith('/')) {
+    const m = value.match(/[?&]room=([A-Za-z0-9]{6})/)
+    if (m) return m[1].toUpperCase()
+  }
+  return value
+    .toUpperCase()
+    .replace(/[^A-HJ-NP-Z2-9]/g, '')
+    .slice(0, 6)
+}
+
+function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function FileIcon({ mime }: { mime: string }) {
+  const color = mime.startsWith('image/')
+    ? 'text-sky-500'
+    : /pdf/.test(mime)
+      ? 'text-red-500'
+      : mime.startsWith('text/')
+        ? 'text-zinc-500'
+        : 'text-violet-500'
+  return (
+    <svg
+      className={`size-4 shrink-0 ${color}`}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+    </svg>
+  )
+}
+
+function ThemeIcon({ dark }: { dark: boolean }) {
+  return dark ? (
+    <svg
+      className="size-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4-1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4 1.4" />
+    </svg>
+  ) : (
+    <svg
+      className="size-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+    </svg>
+  )
+}
