@@ -55,9 +55,9 @@ export default function Feedback({
           <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-5">
             <button
               onClick={onBack}
-              className="sharely-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
+              className="sharefy-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
             >
-              Sharely
+              Sharefy
             </button>
             <button
               onClick={() => setDark((d) => !d)}
@@ -74,9 +74,9 @@ export default function Feedback({
             Feedback &amp; queries
           </h1>
           <p className="mt-2 text-[14px] text-zinc-500 dark:text-zinc-400">
-            Something not working, or a question about how Sharely keeps your
+            Something not working, or a question about how Sharefy keeps your
             share private? Pick a topic and write a few lines — it goes
-            straight to the Sharely team.
+            straight to the Sharefy team.
           </p>
 
           {status === 'saved' ? (
@@ -91,7 +91,7 @@ export default function Feedback({
                 onClick={onBack}
                 className="mt-4 rounded-xl bg-emerald-600 px-4 py-2 text-[13px] font-medium text-white transition hover:bg-emerald-500"
               >
-                Back to Sharely
+                Back to Sharefy
               </button>
             </div>
           ) : (
@@ -168,7 +168,7 @@ export default function Feedback({
               onClick={onBack}
               className="mt-6 text-[13px] text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
             >
-              ← Back to Sharely
+              ← Back to Sharefy
             </button>
           )}
         </section>

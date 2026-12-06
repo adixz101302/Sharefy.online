@@ -1,6 +1,6 @@
-# Sharely
+# Sharefy
 
-Your clipboard, everywhere. Sharely is a live bridge between your devices —
+Your clipboard, everywhere. Sharefy is a live bridge between your devices —
 copy a link, snippet, code block, note, or a whole document on your phone and
 paste it on your PC, or the other way round. It's not just a notepad: whatever
 you type, paste, or attach shows up on every other device that opens the same
