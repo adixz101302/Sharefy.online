@@ -1,8 +1,8 @@
 {
   "rules": {
     "rooms": {
+      ".read": true,
       "$roomId": {
-        ".read": true,
         ".write": true,
         "text": {
           ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 200000)"
@@ -20,16 +20,27 @@
         },
         "files": {
           "$fileId": {
-            ".validate": "!newData.exists() || (newData.hasChild('data') && newData.child('data').isString() && newData.hasChild('size') && newData.child('size').isNumber())"
+            ".validate": "!newData.exists() || (newData.hasChild('data') && newData.child('data').isString() && newData.child('data').val().length <= 8000000 && newData.hasChild('size') && newData.child('size').isNumber() && newData.child('size').val() <= 8000000)"
           }
         }
       }
     },
     "feedback": {
+      ".read": true,
       "$messageId": {
-        ".read": true,
-        ".write": true,
-        ".validate": "newData.hasChild('message') && newData.child('message').isString()"
+        ".write": "newData.hasChild('message') && newData.child('message').isString() && newData.child('message').val().length <= 5000",
+        "topic": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100)"
+        },
+        "name": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 80)"
+        },
+        "email": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 200)"
+        },
+        "createdAt": {
+          ".validate": "!newData.exists() || newData.isNumber()"
+        }
       }
     }
   }

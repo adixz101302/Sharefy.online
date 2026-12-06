@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { getDatabase, type Database } from 'firebase/database'
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -18,7 +19,19 @@ export const firebaseEnabled = Boolean(config.apiKey && config.databaseURL)
 export let db: Database | null = null
 if (firebaseEnabled) {
   try {
-    db = getDatabase(initializeApp(config))
+    const app = initializeApp(config)
+
+    // Optional abuse control: Firebase App Check (reCAPTCHA v3). Attaches an
+    // attestation token to every request so the RTDB can reject scripted
+    // abuse while humans pass through. Inert unless VITE_RECAPTCHA_SITE_KEY
+    // is set at build time AND "Enforce App Check" is enabled on the database
+    // in the Firebase console. Without both, requests are unaffected.
+    const siteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY
+    if (siteKey) {
+      initializeAppCheck(app, { provider: new ReCaptchaV3Provider(siteKey) })
+    }
+
+    db = getDatabase(app)
   } catch (err) {
     console.error('[firebase] init failed, falling back to local mode:', err)
     db = null
