@@ -1,0 +1,36 @@
+{
+  "rules": {
+    "rooms": {
+      "$roomId": {
+        ".read": true,
+        ".write": true,
+        "text": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 200000)"
+        },
+        "updatedAt": {
+          ".validate": "!newData.exists() || newData.isNumber()"
+        },
+        "expiresAt": {
+          ".validate": "!newData.exists() || newData.isNumber()"
+        },
+        "peers": {
+          "$peerId": {
+            ".validate": "!newData.exists() || newData.hasChild('joinedAt')"
+          }
+        },
+        "files": {
+          "$fileId": {
+            ".validate": "!newData.exists() || (newData.hasChild('data') && newData.child('data').isString() && newData.hasChild('size') && newData.child('size').isNumber())"
+          }
+        }
+      }
+    },
+    "feedback": {
+      "$messageId": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChild('message') && newData.child('message').isString()"
+      }
+    }
+  }
+}
