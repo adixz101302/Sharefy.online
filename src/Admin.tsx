@@ -1,6 +1,6 @@
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react'
 import { onValue, ref, remove } from 'firebase/database'
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
+import { GoogleAuthProvider, getRedirectResult, onAuthStateChanged, signInWithRedirect, signOut, type User } from 'firebase/auth'
 import { auth, db } from './firebase'
 import type { ShareFile } from './useRoom'
 
@@ -67,6 +67,9 @@ export default function Admin({
   // user — the same account the hardened database rules require.
   useEffect(() => {
     if (!auth) return
+    // After a redirect-based sign-in, the browser lands back on this page with
+    // the result in the URL — pick it up so the auth state updates.
+    getRedirectResult(auth).catch(() => {})
     return onAuthStateChanged(auth, (u) => {
       setUser(u)
       if (u) setError(null)
@@ -77,7 +80,7 @@ export default function Admin({
     if (!auth) return
     setAuthBusy(true)
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider())
+      signInWithRedirect(auth, new GoogleAuthProvider())
     } finally {
       setAuthBusy(false)
     }
