@@ -1,6 +1,7 @@
 const RTDB_BASE = 'https://noted-4you-default-rtdb.asia-southeast1.firebasedatabase.app'
+const UPLOAD_API = 'https://sharefy.online/api/upload'
 const TTL_MS = 12 * 60 * 60 * 1000
-const MAX_FILE_BYTES = 4 * 1024 * 1024
+const MAX_FILE_BYTES = 250 * 1024 * 1024
 
 const extApi = typeof browser !== 'undefined' ? browser : chrome
 
@@ -201,13 +202,14 @@ document.getElementById('btn-create-room').addEventListener('click', async () =>
 function handleFileSelect(f) {
   if (!f) return
   if (f.size > MAX_FILE_BYTES) {
-    setStatus('File exceeds 4 MB — use Local Drop for large files.')
+    setStatus('File exceeds 250 MB — use Local Drop for larger files.')
     selectedFile = null
     btnUploadFile.disabled = true
     return
   }
   selectedFile = f
-  fileLabel.textContent = `${f.name} (${(f.size / 1024).toFixed(1)} KB)`
+  const sizeLabel = f.size >= 1024 * 1024 ? `${(f.size / (1024 * 1024)).toFixed(1)} MB` : `${(f.size / 1024).toFixed(1)} KB`
+  fileLabel.textContent = `${f.name} (${sizeLabel})`
   btnUploadFile.disabled = false
   setStatus('')
 }
@@ -224,15 +226,17 @@ btnUploadFile.addEventListener('click', async () => {
   setStatus('Uploading file...')
   btnUploadFile.disabled = true
   try {
-    const base64 = await new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => {
-        const res = String(reader.result || '')
-        resolve(res.split(',')[1] || '')
-      }
-      reader.onerror = () => reject(new Error('Failed to read file'))
-      reader.readAsDataURL(selectedFile)
+    const qs = new URLSearchParams({ name: selectedFile.name.slice(0, 200), encrypted: '0' })
+    const upRes = await fetch(`${UPLOAD_API}?${qs.toString()}`, {
+      method: 'POST',
+      headers: { 'Content-Type': selectedFile.type || 'application/octet-stream' },
+      body: selectedFile,
     })
+    if (!upRes.ok) {
+      const err = await upRes.json().catch(() => ({}))
+      throw new Error(err.error || 'Upload failed')
+    }
+    const uploaded = await upRes.json()
     const code = randomCode()
     const now = Date.now()
     const fileId = `f_${now}`
@@ -245,15 +249,18 @@ btnUploadFile.addEventListener('click', async () => {
         expiresAt: now + TTL_MS,
         files: {
           [fileId]: {
+            id: fileId,
             name: selectedFile.name,
             size: selectedFile.size,
             mime: selectedFile.type || 'application/octet-stream',
-            data: base64,
+            r2Key: uploaded.id,
+            encrypted: false,
+            addedAt: now,
           },
         },
       }),
     })
-    if (!res.ok) throw new Error('Upload failed')
+    if (!res.ok) throw new Error('Failed to save room')
     showCreatedRoom(code, selectedFile.name)
     setStatus('File uploaded & link copied!')
   } catch (err) {
@@ -304,6 +311,10 @@ document.getElementById('btn-join').addEventListener('click', async () => {
           dl.className = 'mini-btn'
           dl.textContent = 'Download'
           dl.onclick = () => {
+            if (f.r2Key) {
+              window.open(`https://sharefy.online/api/file/${encodeURIComponent(f.r2Key)}`, '_blank')
+              return
+            }
             const bin = atob(f.data)
             const bytes = new Uint8Array(bin.length)
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)

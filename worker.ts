@@ -40,7 +40,13 @@ export default {
     // POST /api/upload
     if (url.pathname === '/api/upload' && request.method === 'POST') {
       const origin = request.headers.get('origin')
-      if (origin && origin !== 'https://sharefy.online' && origin !== 'https://www.sharefy.online') {
+      const allowedOrigin =
+        !origin ||
+        origin === 'https://sharefy.online' ||
+        origin === 'https://www.sharefy.online' ||
+        origin.startsWith('chrome-extension://') ||
+        origin.startsWith('moz-extension://')
+      if (!allowedOrigin) {
         return Response.json({ error: 'Forbidden origin' }, { status: 403 })
       }
       if (!env.R2_BUCKET) {

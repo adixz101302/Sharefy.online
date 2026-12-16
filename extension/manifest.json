@@ -5,7 +5,8 @@
   "description": "Send active tab URLs, text snippets, or files (up to 4 MB) to a live 6-character Sharefy room with instant QR code, right from your toolbar.",
   "permissions": ["activeTab", "storage", "contextMenus"],
   "host_permissions": [
-    "https://noted-4you-default-rtdb.asia-southeast1.firebasedatabase.app/*"
+    "https://noted-4you-default-rtdb.asia-southeast1.firebasedatabase.app/*",
+    "https://sharefy.online/*"
   ],
   "background": {
     "service_worker": "background.js",
