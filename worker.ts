@@ -39,6 +39,10 @@ export default {
 
     // POST /api/upload
     if (url.pathname === '/api/upload' && request.method === 'POST') {
+      const origin = request.headers.get('origin')
+      if (origin && origin !== 'https://sharefy.online' && origin !== 'https://www.sharefy.online') {
+        return Response.json({ error: 'Forbidden origin' }, { status: 403 })
+      }
       if (!env.R2_BUCKET) {
         return Response.json({ error: 'R2_BUCKET binding not configured' }, { status: 500 })
       }
