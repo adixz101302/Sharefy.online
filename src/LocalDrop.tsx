@@ -132,40 +132,62 @@ export default function LocalDrop({
     const roomCode = randomCode()
     setCode(roomCode)
 
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
-    pcRef.current = pc
-    const dc = pc.createDataChannel('sharefy-drop', { ordered: true })
-    wireDataChannel(dc)
+    try {
+      const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
+      pcRef.current = pc
+      const dc = pc.createDataChannel('sharefy-drop', { ordered: true })
+      wireDataChannel(dc)
 
-    const roomRef = ref(db, `localdrop/${roomCode}`)
-    await remove(roomRef).catch(() => {})
-
-    pc.onicecandidate = (e) => {
-      if (e.candidate && db) {
-        void push(ref(db, `localdrop/${roomCode}/hostCandidates`), e.candidate.toJSON())
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed') {
+          setStatus('error')
+          setError('Peer-to-peer connection failed. Try again or check network/firewall.')
+        }
       }
+
+      const roomRef = ref(db, `localdrop/${roomCode}`)
+      await remove(roomRef).catch(() => {})
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate && db) {
+          void push(ref(db, `localdrop/${roomCode}/hostCandidates`), e.candidate.toJSON())
+        }
+      }
+
+      const offer = await pc.createOffer()
+      await pc.setLocalDescription(offer)
+      await set(ref(db, `localdrop/${roomCode}/offer`), {
+        type: offer.type,
+        sdp: offer.sdp,
+        createdAt: Date.now(),
+      })
+
+      const pendingCands: RTCIceCandidateInit[] = []
+      const unsubAnswer = onValue(ref(db, `localdrop/${roomCode}/answer`), async (snap) => {
+        const val = snap.val()
+        if (val && !pc.currentRemoteDescription) {
+          setStatus('connecting')
+          await pc.setRemoteDescription(new RTCSessionDescription(val))
+          while (pendingCands.length > 0) {
+            const c = pendingCands.shift()!
+            await pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {})
+          }
+        }
+      })
+      const unsubCands = onChildAdded(ref(db, `localdrop/${roomCode}/guestCandidates`), (snap) => {
+        const cand = snap.val()
+        if (!cand) return
+        if (pc.currentRemoteDescription) {
+          void pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {})
+        } else {
+          pendingCands.push(cand)
+        }
+      })
+      unsubRefs.current.push(unsubAnswer, unsubCands)
+    } catch (err: unknown) {
+      setStatus('error')
+      setError(err instanceof Error ? err.message : 'Failed to start Local Drop.')
     }
-
-    const offer = await pc.createOffer()
-    await pc.setLocalDescription(offer)
-    await set(ref(db, `localdrop/${roomCode}/offer`), {
-      type: offer.type,
-      sdp: offer.sdp,
-      createdAt: Date.now(),
-    })
-
-    const unsubAnswer = onValue(ref(db, `localdrop/${roomCode}/answer`), async (snap) => {
-      const val = snap.val()
-      if (val && !pc.currentRemoteDescription) {
-        setStatus('connecting')
-        await pc.setRemoteDescription(new RTCSessionDescription(val))
-      }
-    })
-    const unsubCands = onChildAdded(ref(db, `localdrop/${roomCode}/guestCandidates`), (snap) => {
-      const cand = snap.val()
-      if (cand) void pc.addIceCandidate(new RTCIceCandidate(cand))
-    })
-    unsubRefs.current.push(unsubAnswer, unsubCands)
   }
 
   const joinPeer = async (e: FormEvent) => {
@@ -182,36 +204,48 @@ export default function LocalDrop({
     setStatus('connecting')
     setCode(target)
 
-    const offerSnap = await get(ref(db, `localdrop/${target}/offer`))
-    if (!offerSnap.exists()) {
-      setStatus('error')
-      setError(`No active Local Drop found for code ${target}.`)
-      return
-    }
-
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
-    pcRef.current = pc
-    pc.ondatachannel = (ev) => wireDataChannel(ev.channel)
-
-    pc.onicecandidate = (ev) => {
-      if (ev.candidate && db) {
-        void push(ref(db, `localdrop/${target}/guestCandidates`), ev.candidate.toJSON())
+    try {
+      const offerSnap = await get(ref(db, `localdrop/${target}/offer`))
+      if (!offerSnap.exists()) {
+        setStatus('error')
+        setError(`No active Local Drop found for code ${target}.`)
+        return
       }
+
+      const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
+      pcRef.current = pc
+      pc.ondatachannel = (ev) => wireDataChannel(ev.channel)
+
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed') {
+          setStatus('error')
+          setError('Peer-to-peer connection failed. Try again or check network/firewall.')
+        }
+      }
+
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate && db) {
+          void push(ref(db, `localdrop/${target}/guestCandidates`), ev.candidate.toJSON())
+        }
+      }
+
+      await pc.setRemoteDescription(new RTCSessionDescription(offerSnap.val()))
+      const answer = await pc.createAnswer()
+      await pc.setLocalDescription(answer)
+      await set(ref(db, `localdrop/${target}/answer`), {
+        type: answer.type,
+        sdp: answer.sdp,
+      })
+
+      const unsubCands = onChildAdded(ref(db, `localdrop/${target}/hostCandidates`), (snap) => {
+        const cand = snap.val()
+        if (cand) void pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {})
+      })
+      unsubRefs.current.push(unsubCands)
+    } catch (err: unknown) {
+      setStatus('error')
+      setError(err instanceof Error ? err.message : 'Failed to connect.')
     }
-
-    await pc.setRemoteDescription(new RTCSessionDescription(offerSnap.val()))
-    const answer = await pc.createAnswer()
-    await pc.setLocalDescription(answer)
-    await set(ref(db, `localdrop/${target}/answer`), {
-      type: answer.type,
-      sdp: answer.sdp,
-    })
-
-    const unsubCands = onChildAdded(ref(db, `localdrop/${target}/hostCandidates`), (snap) => {
-      const cand = snap.val()
-      if (cand) void pc.addIceCandidate(new RTCIceCandidate(cand))
-    })
-    unsubRefs.current.push(unsubCands)
   }
 
   const sendFile = async (file: File) => {
