@@ -12,6 +12,7 @@ import { useRoom, type Room, type ShareFile, ROOM_TTL_HOURS } from './useRoom'
 import Feedback from './Feedback'
 import Admin from './Admin'
 import LocalDrop from './LocalDrop'
+import ExtensionPage from './ExtensionPage'
 
 const NOTE_KEY = 'mininic:note'
 const THEME_KEY = 'mininic:theme'
@@ -53,13 +54,15 @@ export default function App() {
   const ADMIN_TOKEN = import.meta.env.VITE_ADMIN_TOKEN
   const [feedback, setFeedback] = useState(() => pageParam === 'feedback')
   const [localDrop, setLocalDrop] = useState(() => pageParam === 'localdrop')
+  const [extensionPage, setExtensionPage] = useState(() => pageParam === 'extension')
   const [admin, setAdmin] = useState(
     () => !!ADMIN_TOKEN && !!adminParam && adminParam === ADMIN_TOKEN,
   )
 
-  const setPage = (next: 'feedback' | 'localdrop' | null) => {
+  const setPage = (next: 'feedback' | 'localdrop' | 'extension' | null) => {
     setFeedback(next === 'feedback')
     setLocalDrop(next === 'localdrop')
+    setExtensionPage(next === 'extension')
     setAdmin(false)
     const url = new URL(location.href)
     url.searchParams.delete('admin')
@@ -69,6 +72,7 @@ export default function App() {
   }
   const openFeedback = () => setPage('feedback')
   const openLocalDrop = () => setPage('localdrop')
+  const openExtension = () => setPage('extension')
   const closePage = () => setPage(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -208,12 +212,14 @@ export default function App() {
       <div className="min-h-dvh bg-zinc-100 dark:bg-zinc-950 transition-colors">
         {admin ? (
           <Admin dark={dark} setDark={setDark} onBack={closePage} />
+        ) : extensionPage ? (
+          <ExtensionPage dark={dark} setDark={setDark} onBack={closePage} onOpenLocalDrop={openLocalDrop} />
         ) : localDrop ? (
           <LocalDrop dark={dark} setDark={setDark} onBack={closePage} />
         ) : feedback ? (
           <Feedback dark={dark} setDark={setDark} onBack={closePage} />
         ) : !room.code ? (
-          <Landing room={room} dark={dark} setDark={setDark} openFeedback={openFeedback} openLocalDrop={openLocalDrop} />
+          <Landing room={room} dark={dark} setDark={setDark} openFeedback={openFeedback} openLocalDrop={openLocalDrop} openExtension={openExtension} />
         ) : (
           <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
             <div className="w-full max-w-2xl">
@@ -421,12 +427,14 @@ function Landing({
   setDark,
   openFeedback,
   openLocalDrop,
+  openExtension,
 }: {
   room: Room
   dark: boolean
   setDark: Dispatch<SetStateAction<boolean>>
   openFeedback: () => void
   openLocalDrop: () => void
+  openExtension: () => void
 }) {
   const [joinCode, setJoinCode] = useState('')
   const [heroTab, setHeroTab] = useState<'create' | 'join'>('create')
@@ -467,6 +475,12 @@ function Landing({
               className="text-[13px] font-medium text-violet-600 hover:text-violet-500 transition dark:text-violet-400 dark:hover:text-violet-300"
             >
               Local Drop
+            </button>
+            <button
+              onClick={openExtension}
+              className="text-[13px] text-zinc-500 hover:text-zinc-900 transition dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Extension
             </button>
             <button
               onClick={openFeedback}
@@ -787,6 +801,12 @@ function Landing({
               className="text-[13px] font-medium text-violet-600 hover:text-violet-500 transition dark:text-violet-400 dark:hover:text-violet-300"
             >
               Local Drop
+            </button>
+            <button
+              onClick={openExtension}
+              className="text-[13px] text-zinc-500 hover:text-zinc-900 transition dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              Extension
             </button>
             <button
               onClick={openFeedback}
