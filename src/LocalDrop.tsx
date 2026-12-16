@@ -48,6 +48,7 @@ export default function LocalDrop({
   const [error, setError] = useState<string | null>(null)
   const [progress, setProgress] = useState<{ name: string; pct: number } | null>(null)
   const [receivedFiles, setReceivedFiles] = useState<ReceivedFile[]>([])
+  const [sentFiles, setSentFiles] = useState<{ id: string; name: string; size: number }[]>([])
   const [messages, setMessages] = useState<{ from: 'me' | 'peer'; text: string }[]>([])
   const [msgInput, setMsgInput] = useState('')
 
@@ -268,6 +269,7 @@ export default function LocalDrop({
       setProgress({ name: file.name, pct: Math.min(100, Math.round((offset / file.size) * 100)) })
     }
     dc.send(JSON.stringify({ type: 'file-end' }))
+    setSentFiles((prev) => [{ id: `${Date.now()}-${Math.random()}`, name: file.name, size: file.size }, ...prev])
     setProgress(null)
   }
 
@@ -453,6 +455,28 @@ export default function LocalDrop({
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
                     <div className="h-full bg-violet-600 transition-all" style={{ width: `${progress.pct}%` }} />
                   </div>
+                </div>
+              )}
+
+              {sentFiles.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-[12px] font-medium text-zinc-500">Sent files</p>
+                  {sentFiles.map((f) => (
+                    <div
+                      key={f.id}
+                      className="flex items-center justify-between rounded-xl border border-zinc-200 px-3.5 py-2.5 dark:border-zinc-800"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
+                          {f.name}
+                        </p>
+                        <p className="text-[11px] text-zinc-400">{formatBytes(f.size)}</p>
+                      </div>
+                      <span className="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[12px] font-medium text-emerald-600 dark:text-emerald-400">
+                        ✓ Sent
+                      </span>
+                    </div>
+                  ))}
                 </div>
               )}
 
