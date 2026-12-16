@@ -7,7 +7,7 @@
         // Any write that leaves the room existing — create, edit text, manage
         // peers or files — stays open to anonymous visitors; descendant
         // .validate rules below still enforce shape and size caps.
-        ".write": "auth != null || newData.exists()",
+        ".write": "(auth != null && auth.token.email_verified == true && auth.token.email == 'support.sharely@gmail.com') || newData.exists()",
         "text": {
           ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 200000)"
         },
@@ -35,7 +35,7 @@
         // Anonymous visitors can post a valid message. Deleting a message
         // (the admin panel's "clear") needs a signed-in user, because a delete
         // makes newData null and the shape check below can't pass it.
-        ".write": "auth != null || (newData.hasChild('message') && newData.child('message').isString() && newData.child('message').val().length <= 5000)",
+        ".write": "(auth != null && auth.token.email_verified == true && auth.token.email == 'support.sharely@gmail.com') || (newData.hasChild('message') && newData.child('message').isString() && newData.child('message').val().length <= 5000)",
         "topic": {
           ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100)"
         },
