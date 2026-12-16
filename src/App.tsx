@@ -11,6 +11,7 @@ import {
 import { useRoom, type Room, type ShareFile, ROOM_TTL_HOURS } from './useRoom'
 import Feedback from './Feedback'
 import Admin from './Admin'
+import LocalDrop from './LocalDrop'
 
 const NOTE_KEY = 'mininic:note'
 const THEME_KEY = 'mininic:theme'
@@ -51,12 +52,14 @@ export default function App() {
   const adminParam = new URLSearchParams(location.search).get('admin')
   const ADMIN_TOKEN = import.meta.env.VITE_ADMIN_TOKEN
   const [feedback, setFeedback] = useState(() => pageParam === 'feedback')
+  const [localDrop, setLocalDrop] = useState(() => pageParam === 'localdrop')
   const [admin, setAdmin] = useState(
     () => !!ADMIN_TOKEN && !!adminParam && adminParam === ADMIN_TOKEN,
   )
 
-  const setPage = (next: 'feedback' | null) => {
+  const setPage = (next: 'feedback' | 'localdrop' | null) => {
     setFeedback(next === 'feedback')
+    setLocalDrop(next === 'localdrop')
     setAdmin(false)
     const url = new URL(location.href)
     url.searchParams.delete('admin')
@@ -65,6 +68,7 @@ export default function App() {
     history.replaceState(null, '', url)
   }
   const openFeedback = () => setPage('feedback')
+  const openLocalDrop = () => setPage('localdrop')
   const closePage = () => setPage(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -204,10 +208,12 @@ export default function App() {
       <div className="min-h-dvh bg-zinc-100 dark:bg-zinc-950 transition-colors">
         {admin ? (
           <Admin dark={dark} setDark={setDark} onBack={closePage} />
+        ) : localDrop ? (
+          <LocalDrop dark={dark} setDark={setDark} onBack={closePage} />
         ) : feedback ? (
           <Feedback dark={dark} setDark={setDark} onBack={closePage} />
         ) : !room.code ? (
-          <Landing room={room} dark={dark} setDark={setDark} openFeedback={openFeedback} />
+          <Landing room={room} dark={dark} setDark={setDark} openFeedback={openFeedback} openLocalDrop={openLocalDrop} />
         ) : (
           <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
             <div className="w-full max-w-2xl">
@@ -414,11 +420,13 @@ function Landing({
   dark,
   setDark,
   openFeedback,
+  openLocalDrop,
 }: {
   room: Room
   dark: boolean
   setDark: Dispatch<SetStateAction<boolean>>
   openFeedback: () => void
+  openLocalDrop: () => void
 }) {
   const [joinCode, setJoinCode] = useState('')
   const [heroTab, setHeroTab] = useState<'create' | 'join'>('create')
@@ -454,6 +462,12 @@ function Landing({
             <a href="#faq" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition">
               FAQ
             </a>
+            <button
+              onClick={openLocalDrop}
+              className="text-[13px] font-medium text-violet-600 hover:text-violet-500 transition dark:text-violet-400 dark:hover:text-violet-300"
+            >
+              Local Drop
+            </button>
             <button
               onClick={openFeedback}
               className="text-[13px] text-zinc-500 hover:text-zinc-900 transition dark:text-zinc-400 dark:hover:text-zinc-100"
@@ -768,6 +782,12 @@ function Landing({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-zinc-400 dark:text-zinc-600">
+            <button
+              onClick={openLocalDrop}
+              className="text-[13px] font-medium text-violet-600 hover:text-violet-500 transition dark:text-violet-400 dark:hover:text-violet-300"
+            >
+              Local Drop
+            </button>
             <button
               onClick={openFeedback}
               className="transition hover:text-zinc-900 dark:hover:text-zinc-200"
