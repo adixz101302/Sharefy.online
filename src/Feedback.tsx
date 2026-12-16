@@ -129,9 +129,10 @@ export default function Feedback({
                 />
                 <input
                   type="email"
+                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Your email, so we can reply (optional)"
+                  placeholder="Your email, so we can reply (required)"
                   autoComplete="email"
                   className={inputCls}
                 />
