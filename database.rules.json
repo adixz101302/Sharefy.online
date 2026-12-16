@@ -24,15 +24,9 @@
         },
         "files": {
           "$fileId": {
-            ".validate": "!newData.exists() || (newData.hasChild('data') && newData.child('data').isString() && newData.child('data').val().length <= 8000000 && newData.hasChild('size') && newData.child('size').isNumber() && newData.child('size').val() <= 8000000)"
+            ".validate": "!newData.exists() || (newData.hasChild('r2Key') && newData.child('r2Key').isString() && newData.child('r2Key').val().length <= 120 && newData.hasChild('size') && newData.child('size').isNumber() && newData.child('size').val() <= 262144000) || (newData.hasChild('data') && newData.child('data').isString() && newData.child('data').val().length <= 8000000 && newData.hasChild('size') && newData.child('size').isNumber() && newData.child('size').val() <= 8000000)"
           }
         }
-      }
-    },
-    "localdrop": {
-      ".read": true,
-      "$code": {
-        ".write": "(auth != null && auth.token.email_verified == true && auth.token.email == 'support.sharely@gmail.com') || newData.exists()"
       }
     },
     "feedback": {

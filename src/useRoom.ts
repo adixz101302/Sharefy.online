@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { get, onDisconnect, onValue, ref, remove, set, update } from 'firebase/database'
 import { db } from './firebase'
+import { encryptBuffer } from './crypto'
 
 type OnSnapshot = (text: string) => void
 
@@ -9,13 +10,15 @@ export interface ShareFile {
   name: string
   mime: string
   size: number
-  data: string // base64, no data: prefix
+  data?: string // base64 for small RTDB fallback files
+  r2Key?: string // Cloudflare R2 object key for files up to 250 MB
+  encrypted?: boolean
   addedAt: number
 }
 
-// RTDB caps a single node at 10 MB; base64 inflates ~33%, so keep the cap
-// well under that.
-export const MAX_FILE_BYTES = 4 * 1024 * 1024
+export const MAX_FILE_BYTES = 250 * 1024 * 1024
+export const MAX_ENCRYPTED_BYTES = 50 * 1024 * 1024
+const RTDB_FALLBACK_BYTES = 4 * 1024 * 1024
 
 export interface Room {
   code: string | null
@@ -29,7 +32,7 @@ export interface Room {
   join: (raw: string) => Promise<boolean>
   leave: () => void
   publish: (text: string) => void
-  addFile: (file: File) => Promise<string | null>
+  addFile: (file: File, password?: string) => Promise<string | null>
   removeFile: (id: string) => void
   markTyping: () => void
 }
@@ -193,7 +196,7 @@ export function useRoom(onSnapshot: OnSnapshot): Room {
         const val = snap.val() as Record<string, Partial<ShareFile>> | null
         const next: Record<string, ShareFile> = {}
         for (const [id, f] of Object.entries(val ?? {})) {
-          if (f?.data) next[id] = f as unknown as ShareFile // skip malformed entries
+          if (f?.data || f?.r2Key) next[id] = f as unknown as ShareFile // skip malformed entries
         }
         setFiles(next)
       },
@@ -201,29 +204,73 @@ export function useRoom(onSnapshot: OnSnapshot): Room {
     )
   }, [code])
 
-  const addFile = useCallback(async (file: File): Promise<string | null> => {
+  const addFile = useCallback(async (file: File, password?: string): Promise<string | null> => {
     const c = codeRef.current
     if (!db || !c) {
       setError('Start a share to attach files')
       return null
     }
+    const cleanPass = password?.trim() || ''
+    if (cleanPass && file.size > MAX_ENCRYPTED_BYTES) {
+      setError('Password-locked files must be under 50 MB')
+      return null
+    }
     if (file.size > MAX_FILE_BYTES) {
-      setError(`Files must be under ${MAX_FILE_BYTES / 1024 / 1024} MB`)
+      setError('Files must be under 250 MB — use Local Drop (P2P) for larger files')
       return null
     }
     setError(null)
     const id = crypto.randomUUID()
     try {
-      const data = await fileToBase64(file)
-      await set(ref(db, `rooms/${c}/files/${id}`), {
-        id,
+      let body: BodyInit = file
+      let contentType = file.type || 'application/octet-stream'
+      if (cleanPass) {
+        const buf = await file.arrayBuffer()
+        const enc = await encryptBuffer(buf, cleanPass)
+        body = enc as unknown as BodyInit
+        contentType = 'application/octet-stream'
+      }
+
+      const qs = new URLSearchParams({
         name: file.name.slice(0, 200),
-        mime: file.type || 'application/octet-stream',
-        size: file.size,
-        data,
-        addedAt: Date.now(),
+        encrypted: cleanPass ? '1' : '0',
       })
-      return id
+      const res = await fetch(`/api/upload?${qs.toString()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': contentType },
+        body,
+      })
+
+      if (res.ok) {
+        const uploaded = (await res.json()) as { id: string }
+        await set(ref(db, `rooms/${c}/files/${id}`), {
+          id,
+          name: file.name.slice(0, 200),
+          mime: file.type || 'application/octet-stream',
+          size: file.size,
+          r2Key: uploaded.id,
+          encrypted: !!cleanPass,
+          addedAt: Date.now(),
+        })
+        return id
+      }
+
+      // If R2 endpoint isn't available (e.g. local Vite dev) and file <= 4 MB & unencrypted, fallback to RTDB
+      if (!cleanPass && file.size <= RTDB_FALLBACK_BYTES) {
+        const data = await fileToBase64(file)
+        await set(ref(db, `rooms/${c}/files/${id}`), {
+          id,
+          name: file.name.slice(0, 200),
+          mime: file.type || 'application/octet-stream',
+          size: file.size,
+          data,
+          addedAt: Date.now(),
+        })
+        return id
+      }
+
+      const errBody = (await res.json().catch(() => ({}))) as { error?: string }
+      throw new Error(errBody.error || 'Upload failed')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Upload failed')
       return null
