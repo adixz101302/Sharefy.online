@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react'
 import { useRoom, type Room, type ShareFile, ROOM_TTL_HOURS } from './useRoom'
+import { decryptBuffer } from './crypto'
 import Feedback from './Feedback'
 import Admin from './Admin'
 import LocalDrop from './LocalDrop'
@@ -44,6 +45,7 @@ export default function App() {
   const { code, ready, publish } = room
   const [uploading, setUploading] = useState(false)
   const [dragging, setDragging] = useState(false)
+  const [filePassword, setFilePassword] = useState('')
   // feedback is a public page — ?page=feedback deep-links it, like ?room= does.
   // the admin panel is intentionally NOT linked anywhere; you reach it only by
   // opening the secret URL (?admin=<token>). The token is baked into the bundle,
@@ -175,7 +177,7 @@ export default function App() {
           /* fall through — still attach it as a file */
         }
       }
-      await room.addFile(file)
+      await room.addFile(file, filePassword)
     }
     if (inlined) {
       userEditedRef.current = true
@@ -186,19 +188,46 @@ export default function App() {
     showToast(inlined ? 'Attached & pasted into the note' : 'Attached')
   }
 
-  const downloadSharedFile = (f: ShareFile) => {
-    // atob returns a binary string — it must go through a Uint8Array,
-    // otherwise the Blob constructor UTF-8 re-encodes it and corrupts
-    // every byte above 0x7F (PDFs, images)
-    const bin = atob(f.data)
-    const bytes = new Uint8Array(bin.length)
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-    const blob = new Blob([bytes], { type: f.mime || 'application/octet-stream' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = f.name || 'file'
-    a.click()
-    URL.revokeObjectURL(a.href)
+  const downloadSharedFile = async (f: ShareFile) => {
+    try {
+      let bytes: Uint8Array | ArrayBuffer
+      if (f.r2Key) {
+        const res = await fetch(`/api/file/${encodeURIComponent(f.r2Key)}`)
+        if (!res.ok) {
+          showToast(res.status === 410 ? 'File expired' : 'Download failed')
+          return
+        }
+        bytes = await res.arrayBuffer()
+      } else if (f.data) {
+        const bin = atob(f.data)
+        const arr = new Uint8Array(bin.length)
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i)
+        bytes = arr
+      } else {
+        showToast('File unavailable')
+        return
+      }
+
+      if (f.encrypted) {
+        const pass = window.prompt(`Enter password to decrypt "${f.name}":`)
+        if (!pass) return
+        try {
+          bytes = await decryptBuffer(bytes instanceof Uint8Array ? (bytes.buffer as ArrayBuffer) : bytes, pass)
+        } catch {
+          showToast('Incorrect password')
+          return
+        }
+      }
+
+      const blob = new Blob([bytes as BlobPart], { type: f.mime || 'application/octet-stream' })
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = f.name || 'file'
+      a.click()
+      URL.revokeObjectURL(a.href)
+    } catch {
+      showToast('Download failed')
+    }
   }
 
   const words = text.trim() ? text.trim().split(/\s+/).length : 0
@@ -361,6 +390,14 @@ export default function App() {
                         void attachFiles(e.target.files)
                         e.target.value = ''
                       }}
+                    />
+                    <input
+                      type="password"
+                      value={filePassword}
+                      onChange={(e) => setFilePassword(e.target.value)}
+                      placeholder="Lock password (opt)"
+                      aria-label="Optional file password"
+                      className="h-8 w-36 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-[12px] text-zinc-800 placeholder:text-zinc-400 outline-none focus:border-violet-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
                     />
                     <button
                       onClick={() => fileInputRef.current?.click()}
@@ -543,7 +580,7 @@ function Landing({
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
                 <span className="size-1.5 rounded-full bg-indigo-500" />
-                4 MB File Drop
+                250 MB File Drop
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
                 <span className="size-1.5 rounded-full bg-emerald-500" />
@@ -588,7 +625,7 @@ function Landing({
                       Instant 6-character clipboard room
                     </p>
                     <p className="mt-1 text-[12px] text-zinc-500 dark:text-zinc-400">
-                      Paste text, code, or drop files up to 4 MB. Syncs live across all your devices.
+                      Paste text, code, or drop files up to 250 MB (50 MB with password lock). Syncs live across all your devices.
                     </p>
                     <button
                       onClick={() => void room.create()}
