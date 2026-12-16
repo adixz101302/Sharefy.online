@@ -8,7 +8,8 @@
     "https://noted-4you-default-rtdb.asia-southeast1.firebasedatabase.app/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
   },
   "action": {
     "default_popup": "popup.html",
