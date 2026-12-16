@@ -18,31 +18,60 @@
             <p class="subtitle">Your clipboard, everywhere</p>
           </div>
         </div>
-        <a href="https://sharefy.online/?page=localdrop" target="_blank" class="pill-btn" title="Open Local Drop">
-          Local Drop ↗
-        </a>
+        <div class="header-actions">
+          <a href="https://sharefy.online/?page=localdrop" target="_blank" class="pill-btn" title="Open WebRTC Local Drop (Unlimited size)">
+            Local Drop ↗
+          </a>
+          <button id="btn-theme" class="icon-btn" type="button" title="Toggle theme">☀</button>
+        </div>
       </header>
 
       <div class="tabs">
         <button id="tab-send" class="tab active" type="button">Send</button>
-        <button id="tab-join" class="tab" type="button">Join Code</button>
+        <button id="tab-join" class="tab" type="button">Receive</button>
+        <button id="tab-recent" class="tab" type="button">Recent</button>
       </div>
 
+      <!-- SEND TAB -->
       <section id="panel-send" class="panel">
-        <textarea id="send-text" placeholder="Type or paste text, code, or a link..."></textarea>
-        <div class="actions-row">
-          <button id="btn-grab-tab" class="btn-secondary" type="button">Grab Active Tab URL</button>
-          <button id="btn-create-room" class="btn-primary" type="button">Create Share Link →</button>
+        <div class="subtabs">
+          <button id="sub-text" class="subtab active" type="button">Text / URL</button>
+          <button id="sub-file" class="subtab" type="button">File (Max 4 MB)</button>
         </div>
+
+        <div id="send-text-wrap" class="stack">
+          <textarea id="send-text" placeholder="Type or paste text, code, or a link..."></textarea>
+          <div class="actions-row">
+            <button id="btn-grab-tab" class="btn-secondary" type="button">Grab Active Tab</button>
+            <button id="btn-create-room" class="btn-primary" type="button">Create Share →</button>
+          </div>
+        </div>
+
+        <div id="send-file-wrap" class="stack hidden">
+          <label id="drop-zone" class="drop-zone">
+            <input id="file-input" type="file" hidden />
+            <span class="drop-title" id="file-label">Click or drop a file (max 4 MB)</span>
+            <span class="drop-sub">Need 1 GB+? Use Local Drop ↗</span>
+          </label>
+          <button id="btn-upload-file" class="btn-primary" type="button" disabled>Upload &amp; Create Link →</button>
+        </div>
+
         <div id="send-result" class="result hidden">
-          <div class="result-code" id="result-code"></div>
+          <div class="result-top">
+            <div>
+              <div class="result-label">Room Code</div>
+              <div class="result-code" id="result-code"></div>
+            </div>
+            <div id="qr-box" class="qr-box" title="Scan on mobile"></div>
+          </div>
           <div class="result-actions">
             <button id="btn-copy-link" class="btn-secondary" type="button">Copy Link</button>
-            <a id="btn-open-room" href="#" target="_blank" class="btn-primary">Open Room ↗</a>
+            <a id="btn-open-room" href="https://sharefy.online/" target="_blank" class="btn-primary">Open Room ↗</a>
           </div>
         </div>
       </section>
 
+      <!-- RECEIVE TAB -->
       <section id="panel-join" class="panel hidden">
         <label class="label" for="join-code">Enter 6-character Sharefy code</label>
         <div class="join-row">
@@ -50,10 +79,16 @@
           <button id="btn-join" class="btn-primary" type="button">Fetch</button>
         </div>
         <textarea id="join-preview" readonly placeholder="Room text will appear here..."></textarea>
+        <div id="join-files" class="files-list hidden"></div>
         <div class="actions-row">
           <button id="btn-copy-fetched" class="btn-secondary" type="button">Copy Text</button>
           <a id="btn-open-joined" href="https://sharefy.online/" target="_blank" class="btn-secondary">Open in Web ↗</a>
         </div>
+      </section>
+
+      <!-- RECENT TAB -->
+      <section id="panel-recent" class="panel hidden">
+        <div id="recent-list" class="recent-list"></div>
       </section>
 
       <div id="status" class="status"></div>
