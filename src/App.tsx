@@ -421,6 +421,7 @@ function Landing({
   openFeedback: () => void
 }) {
   const [joinCode, setJoinCode] = useState('')
+  const [heroTab, setHeroTab] = useState<'create' | 'join'>('create')
   const [openFaq, setOpenFaq] = useState(0)
 
   const onSubmitJoin = async (e: FormEvent<HTMLFormElement>) => {
@@ -480,60 +481,126 @@ function Landing({
       </nav>
 
       {/* --- hero --------------------------------------------------------------- */}
-      <section id="start" className="mx-auto max-w-6xl px-5 pt-20 pb-14 sm:pt-28">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-[12px] font-medium text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-            <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Live cross-device transfer · No sign-up
-          </span>
+      <section id="start" className="relative overflow-hidden">
+        {/* subtle ambient glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-96 w-[44rem] rounded-full bg-gradient-to-tr from-violet-500/20 via-indigo-500/15 to-fuchsia-500/15 blur-3xl dark:from-violet-600/20 dark:via-indigo-600/15 dark:to-fuchsia-600/10"
+        />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-16 sm:pt-20 sm:pb-24 lg:grid-cols-12 lg:gap-10">
+          {/* Left: Brand & Value Prop */}
+          <div className="lg:col-span-7 text-center lg:text-left">
+            <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200/80 bg-white/80 px-3 py-1 text-[12px] font-medium text-zinc-600 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300">
+              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              Live cross-device sync · No sign-up
+            </span>
 
-          {/* brand wordmark — clean violet-family gradient, no glow */}
-          <h1 className="sharefy-word sharefy-word-mark relative mt-10 text-6xl tracking-tight pb-12 sm:pb-20 sm:text-8xl">
-            Sharefy
-          </h1>
-          <p className="mt-3 text-[15px] font-medium text-violet-700/70 dark:text-violet-300/70 sm:text-[17px]">
-            Your clipboard, everywhere you are.
-          </p>
+            <h1 className="mt-6 text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-6xl leading-[1.08]">
+              Your clipboard,{' '}
+              <span className="bg-gradient-to-r from-violet-600 via-indigo-500 to-fuchsia-500 bg-clip-text text-transparent dark:from-violet-400 dark:via-indigo-400 dark:to-fuchsia-400">
+                everywhere.
+              </span>
+            </h1>
 
-          <p className="mt-4 text-[15px] leading-7 text-zinc-500 dark:text-zinc-400 sm:text-[16px]">
-            Copy on your phone, paste on your laptop — or the other way round. Share links,
-            snippets, code, notes, or files with anyone, in real time. No accounts, no apps to
-            install, just a link that stays live as it changes.
-          </p>
+            <p className="mt-5 max-w-xl mx-auto lg:mx-0 text-[16px] leading-7 text-zinc-600 dark:text-zinc-400">
+              Copy text, code, links, or files on one device and paste on another in real time. No
+              accounts, no apps to install — just a 6-character link that stays live as it changes.
+            </p>
 
-          <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-            <button
-              onClick={() => void room.create()}
-              disabled={!room.enabled}
-              className="h-11 w-full px-5 rounded-xl bg-violet-600 text-white text-[14px] font-medium hover:bg-violet-500 shadow-[0_8px_24px_-8px_rgb(124_58_237_/_0.55)] disabled:opacity-40 disabled:cursor-not-allowed transition sm:w-auto"
-            >
-              Start a share
-            </button>
-            <form onSubmit={onSubmitJoin} className="flex items-center gap-2 w-full sm:w-auto">
-              <input
-                value={joinCode}
-                onChange={(e) => setJoinCode(cleanCodeInput(e.target.value))}
-                placeholder="LINK CODE"
-                inputMode="text"
-                autoComplete="off"
-                aria-label="Link code"
-                className="h-11 w-full min-w-0 flex-1 px-4 rounded-xl bg-white border border-zinc-300 text-[14px] font-mono tracking-[0.18em] uppercase text-zinc-900 placeholder:text-zinc-400 placeholder:tracking-[0.18em] outline-none focus:border-zinc-900 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:border-zinc-300 transition sm:w-44"
-              />
-              <button
-                type="submit"
-                disabled={!room.enabled || joinCode.length !== 6}
-                className="h-11 px-4 rounded-xl border border-zinc-300 text-[14px] font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 transition"
-              >
-                Join
-              </button>
-            </form>
+            {/* Feature pills */}
+            <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-2.5 text-[12px] font-medium text-zinc-600 dark:text-zinc-300">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
+                <span className="size-1.5 rounded-full bg-violet-500" />
+                Real-time Sync
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
+                <span className="size-1.5 rounded-full bg-indigo-500" />
+                4 MB File Drop
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
+                <span className="size-1.5 rounded-full bg-emerald-500" />
+                Auto-expires in {TTL_LABEL}
+              </span>
+            </div>
           </div>
 
-          <p className="mt-5 text-[12px] text-zinc-400 dark:text-zinc-600">
-            {room.enabled
-              ? `Shares sync live · links expire after ${TTL_LABEL} · nothing you share is stored longer than that`
-              : 'Firebase not configured — running in offline mode'}
-          </p>
+          {/* Right: Interactive Quick-Launch Card */}
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl border border-zinc-200/90 bg-white/90 p-5 shadow-[0_12px_40px_-15px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-900/90 dark:shadow-[0_20px_50px_-15px_rgba(0,0,0,0.7)]">
+              {/* Card Tabs */}
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-950/70">
+                <button
+                  type="button"
+                  onClick={() => setHeroTab('create')}
+                  className={`h-9 rounded-lg text-[13px] font-medium transition ${
+                    heroTab === 'create'
+                      ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-50'
+                      : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  Start a Share
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHeroTab('join')}
+                  className={`h-9 rounded-lg text-[13px] font-medium transition ${
+                    heroTab === 'join'
+                      ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-50'
+                      : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  Join with Code
+                </button>
+              </div>
+
+              {heroTab === 'create' ? (
+                <div className="mt-5">
+                  <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 p-5 text-center dark:border-zinc-700 dark:bg-zinc-950/50">
+                    <p className="text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
+                      Instant 6-character clipboard room
+                    </p>
+                    <p className="mt-1 text-[12px] text-zinc-500 dark:text-zinc-400">
+                      Paste text, code, or drop files up to 4 MB. Syncs live across all your devices.
+                    </p>
+                    <button
+                      onClick={() => void room.create()}
+                      disabled={!room.enabled}
+                      className="mt-4 h-11 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[14px] font-medium hover:from-violet-500 hover:to-indigo-500 shadow-[0_8px_24px_-8px_rgb(124_58_237_/_0.6)] disabled:opacity-40 disabled:cursor-not-allowed transition"
+                    >
+                      Create Live Clipboard →
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={onSubmitJoin} className="mt-5">
+                  <label className="block text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
+                    Enter 6-character link code
+                  </label>
+                  <input
+                    value={joinCode}
+                    onChange={(e) => setJoinCode(cleanCodeInput(e.target.value))}
+                    placeholder="ABC123"
+                    inputMode="text"
+                    autoComplete="off"
+                    aria-label="Link code"
+                    className="mt-2 h-12 w-full px-4 rounded-xl bg-zinc-50 border border-zinc-300 text-center text-[18px] font-mono font-semibold tracking-[0.25em] uppercase text-zinc-900 placeholder:text-zinc-400 outline-none focus:border-violet-500 dark:bg-zinc-950 dark:border-zinc-700 dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:border-violet-400 transition"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!room.enabled || joinCode.length !== 6}
+                    className="mt-3 h-11 w-full rounded-xl bg-zinc-900 text-white text-[14px] font-medium hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 transition"
+                  >
+                    Join Room →
+                  </button>
+                </form>
+              )}
+
+              <div className="mt-4 flex items-center justify-between border-t border-zinc-200/80 pt-3 text-[11px] text-zinc-400 dark:border-zinc-800 dark:text-zinc-500">
+                <span>{room.enabled ? '● Ready · HTTPS encrypted' : 'Offline mode'}</span>
+                <span>Expires in {TTL_LABEL}</span>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
