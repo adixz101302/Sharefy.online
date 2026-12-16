@@ -29,6 +29,12 @@
         }
       }
     },
+    "localdrop": {
+      ".read": true,
+      "$code": {
+        ".write": "(auth != null && auth.token.email_verified == true && auth.token.email == 'support.sharely@gmail.com') || newData.exists()"
+      }
+    },
     "feedback": {
       ".read": true,
       "$messageId": {
