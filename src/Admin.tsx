@@ -159,25 +159,37 @@ export default function Admin({
     if (!db) return
     if (!requireAuth(`Purging room ${code}`)) return
     if (!window.confirm(`Purge room ${code}? This deletes its note, files, and clears everyone in it.`)) return
-    remove(ref(db, `rooms/${code}`)).catch(() => {})
+    remove(ref(db, `rooms/${code}`)).catch((e: unknown) => {
+      setError(e instanceof Error ? e.message : 'Failed to delete room.')
+    })
   }
   const purgeAllRooms = () => {
     if (!db || Object.keys(rooms).length === 0) return
     if (!requireAuth('Purging all rooms')) return
     if (!window.confirm(`Purge ALL ${Object.keys(rooms).length} rooms? This cannot be undone.`)) return
-    Object.keys(rooms).forEach((c) => remove(ref(db!, `rooms/${c}`)).catch(() => {}))
+    Object.keys(rooms).forEach((c) =>
+      remove(ref(db!, `rooms/${c}`)).catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : 'Failed to purge rooms.')
+      }),
+    )
   }
   const clearAllFeedback = () => {
     if (!db) return
     if (Object.keys(entries).length === 0) return
     if (!requireAuth('Clearing all feedback')) return
     if (!window.confirm('Clear all feedback messages?')) return
-    Object.keys(entries).forEach((id) => remove(ref(db!, `feedback/${id}`)).catch(() => {}))
+    Object.keys(entries).forEach((id) =>
+      remove(ref(db!, `feedback/${id}`)).catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : 'Failed to clear feedback.')
+      }),
+    )
   }
   const removeFeedback = (id: string) => {
     if (!db) return
     if (!requireAuth('Deleting a message')) return
-    remove(ref(db, `feedback/${id}`)).catch(() => {})
+    remove(ref(db, `feedback/${id}`)).catch((e: unknown) => {
+      setError(e instanceof Error ? e.message : 'Failed to delete message.')
+    })
   }
   const signOutUser = () => {
     if (auth) signOut(auth).catch(() => {})
