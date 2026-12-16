@@ -1,6 +1,6 @@
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react'
 import { onValue, ref, remove } from 'firebase/database'
-import { GoogleAuthProvider, getRedirectResult, onAuthStateChanged, signInWithRedirect, signOut, type User } from 'firebase/auth'
+import { GoogleAuthProvider, getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth'
 import { auth, db } from './firebase'
 import type { ShareFile } from './useRoom'
 
@@ -69,7 +69,9 @@ export default function Admin({
     if (!auth) return
     // After a redirect-based sign-in, the browser lands back on this page with
     // the result in the URL — pick it up so the auth state updates.
-    getRedirectResult(auth).catch(() => {})
+    getRedirectResult(auth).catch((e: unknown) => {
+      setError(e instanceof Error ? e.message : 'Google sign-in failed.')
+    })
     return onAuthStateChanged(auth, (u) => {
       setUser(u)
       if (u) setError(null)
@@ -79,8 +81,17 @@ export default function Admin({
   const signIn = async () => {
     if (!auth) return
     setAuthBusy(true)
+    setError(null)
+    const provider = new GoogleAuthProvider()
     try {
-      signInWithRedirect(auth, new GoogleAuthProvider())
+      await signInWithPopup(auth, provider)
+    } catch (e: unknown) {
+      const code = (e as { code?: string })?.code
+      if (code === 'auth/popup-blocked') {
+        await signInWithRedirect(auth, provider)
+      } else {
+        setError(e instanceof Error ? e.message : 'Google sign-in failed.')
+      }
     } finally {
       setAuthBusy(false)
     }
