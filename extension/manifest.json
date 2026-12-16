@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Sharefy — Your Clipboard, Everywhere",
+  "version": "1.0.0",
+  "description": "Send active tab URLs, text snippets, or join a 6-character Sharefy clipboard room right from your browser toolbar.",
+  "permissions": ["activeTab", "storage"],
+  "host_permissions": [
+    "https://noted-4you-default-rtdb.asia-southeast1.firebasedatabase.app/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon.png",
+      "48": "icon.png",
+      "128": "icon.png"
+    }
+  },
+  "icons": {
+    "16": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+  }
+}
