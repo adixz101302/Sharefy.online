@@ -28,7 +28,9 @@ const TTL_LABEL =
   ROOM_TTL_HOURS % 24 === 0 ? `${ROOM_TTL_HOURS / 24} day${ROOM_TTL_HOURS === 24 ? '' : 's'}` : `${ROOM_TTL_HOURS} hour${ROOM_TTL_HOURS === 1 ? '' : 's'}`
 
 export default function App() {
-  const [dark, setDark] = useState(() => localStorage.getItem(THEME_KEY) !== 'light')
+  const [dark, setDark] = useState(() =>
+    typeof window !== 'undefined' ? localStorage.getItem(THEME_KEY) !== 'light' : true,
+  )
   useEffect(() => {
     localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light')
   }, [dark])
@@ -37,7 +39,7 @@ export default function App() {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [roomCode, setRoomCode] = useState<string | null>(null)
   const [roomActive, setRoomActive] = useState(() =>
-    Boolean(new URLSearchParams(location.search).get('room')),
+    typeof window !== 'undefined' ? Boolean(new URLSearchParams(location.search).get('room')) : false,
   )
   const [pendingAction, setPendingAction] = useState<PendingRoomAction>(null)
   const clearPendingAction = useCallback(() => setPendingAction(null), [])
@@ -47,6 +49,7 @@ export default function App() {
   // so it is "hard to find," not cryptographically unbreakable — the truly
   // locked version is Firebase/Google sign-in, which isn't wired up yet.
   const resolvePage = () => {
+    if (typeof window === 'undefined') return null
     const path = location.pathname.replace(/\/+$/, '') || '/'
     const pageParam = new URLSearchParams(location.search).get('page')
     if (path === '/feedback' || pageParam === 'feedback') return 'feedback' as const
@@ -55,7 +58,8 @@ export default function App() {
     return null
   }
   const initialPage = resolvePage()
-  const adminParam = new URLSearchParams(location.search).get('admin')
+  const adminParam =
+    typeof window !== 'undefined' ? new URLSearchParams(location.search).get('admin') : null
   const ADMIN_TOKEN = import.meta.env.VITE_ADMIN_TOKEN
   const [feedback, setFeedback] = useState(() => initialPage === 'feedback')
   const [localDrop, setLocalDrop] = useState(() => initialPage === 'localdrop')
