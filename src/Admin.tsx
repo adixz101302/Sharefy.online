@@ -1,8 +1,10 @@
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react'
 import { onValue, ref, remove } from 'firebase/database'
-import { GoogleAuthProvider, getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth'
-import { auth, db } from './firebase'
+import { GoogleAuthProvider, getAuth, getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth'
+import { db, firebaseApp } from './firebase'
 import type { ShareFile } from './useRoom'
+
+const auth = firebaseApp ? getAuth(firebaseApp) : null
 
 // The Sharefy admin panel. It is NOT linked anywhere in the UI on purpose — you
 // open it only via the secret URL (?admin=<token>). The token is baked into the

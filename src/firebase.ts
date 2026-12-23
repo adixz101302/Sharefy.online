@@ -1,6 +1,5 @@
-import { initializeApp } from 'firebase/app'
+import { initializeApp, type FirebaseApp } from 'firebase/app'
 import { getDatabase, type Database } from 'firebase/database'
-import { getAuth, type Auth } from 'firebase/auth'
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 
 const config = {
@@ -17,8 +16,8 @@ const config = {
 // rules, not by hiding these values.
 export const firebaseEnabled = Boolean(config.apiKey && config.databaseURL)
 
+export let firebaseApp: FirebaseApp | null = null
 export let db: Database | null = null
-export let auth: Auth | null = null
 if (firebaseEnabled) {
   try {
     const app = initializeApp(config)
@@ -33,11 +32,11 @@ if (firebaseEnabled) {
       initializeAppCheck(app, { provider: new ReCaptchaV3Provider(siteKey) })
     }
 
+    firebaseApp = app
     db = getDatabase(app)
-    auth = getAuth(app)
   } catch (err) {
     console.error('[firebase] init failed, falling back to local mode:', err)
+    firebaseApp = null
     db = null
-    auth = null
   }
 }
