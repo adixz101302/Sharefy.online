@@ -1,5 +1,4 @@
 import {
-  ChangeEvent,
   Dispatch,
   FormEvent,
   Suspense,
@@ -10,16 +9,19 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useRoom, type Room, type ShareFile, ROOM_TTL_HOURS } from './useRoom'
-import { decryptBuffer } from './crypto'
+import type { PendingRoomAction } from './RoomWorkspace'
 
+const RoomWorkspace = lazy(() => import('./RoomWorkspace'))
 const Feedback = lazy(() => import('./Feedback'))
 const Admin = lazy(() => import('./Admin'))
 const LocalDrop = lazy(() => import('./LocalDrop'))
 const ExtensionPage = lazy(() => import('./ExtensionPage'))
 
-const NOTE_KEY = 'mininic:note'
 const THEME_KEY = 'mininic:theme'
+const firebaseEnabled = Boolean(
+  import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_DATABASE_URL,
+)
+const ROOM_TTL_HOURS = Number(import.meta.env.VITE_SHARE_TTL_HOURS) || 12
 
 // human-readable TTL that tracks whatever VITE_SHARE_TTL_HOURS is set to
 const TTL_LABEL =
@@ -31,24 +33,14 @@ export default function App() {
     localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light')
   }, [dark])
 
-  const [text, setText] = useState(() => localStorage.getItem(NOTE_KEY) ?? '')
   const [toast, setToast] = useState<string | null>(null)
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const taRef = useRef<HTMLTextAreaElement | null>(null)
-  // set on user keystrokes, cleared by remote snapshots and room changes — so
-  // the stale local note in localStorage can't be republished into a room
-  const userEditedRef = useRef(false)
-
-  // remote snapshots replace the editor contents wholesale
-  const applySnapshot = useCallback((incoming: string) => {
-    userEditedRef.current = false
-    setText(incoming)
-  }, [])
-  const room = useRoom(applySnapshot)
-  const { code, ready, publish } = room
-  const [uploading, setUploading] = useState(false)
-  const [dragging, setDragging] = useState(false)
-  const [filePassword, setFilePassword] = useState('')
+  const [roomCode, setRoomCode] = useState<string | null>(null)
+  const [roomActive, setRoomActive] = useState(() =>
+    Boolean(new URLSearchParams(location.search).get('room')),
+  )
+  const [pendingAction, setPendingAction] = useState<PendingRoomAction>(null)
+  const clearPendingAction = useCallback(() => setPendingAction(null), [])
   // feedback is a public page — ?page=feedback deep-links it, like ?room= does.
   // the admin panel is intentionally NOT linked anywhere; you reach it only by
   // opening the secret URL (?admin=<token>). The token is baked into the bundle,
@@ -98,7 +90,6 @@ export default function App() {
   const openLocalDrop = () => setPage('localdrop')
   const openExtension = () => setPage('extension')
   const closePage = () => setPage(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
@@ -106,23 +97,21 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToast(null), 2400)
   }, [])
 
-  // local persistence — also the fallback when no room is open
-  useEffect(() => {
-    const id = setTimeout(() => localStorage.setItem(NOTE_KEY, text), 400)
-    return () => clearTimeout(id)
-  }, [text])
+  const startRoom = () => {
+    setPendingAction({ type: 'create' })
+    setRoomActive(true)
+  }
 
-  // push to the room, debounced so we don't write on every keystroke.
-  // Only publishes text the user actually typed in this room — otherwise a
-  // reload would republish the stale localStorage note over the real room.
-  useEffect(() => {
-    userEditedRef.current = false
-  }, [room.code])
-  useEffect(() => {
-    if (!code || !ready || !userEditedRef.current) return
-    const id = setTimeout(() => publish(text), 300)
-    return () => clearTimeout(id)
-  }, [text, code, ready, publish])
+  const joinRoom = (code: string) => {
+    setPendingAction({ type: 'join', code })
+    setRoomActive(true)
+  }
+
+  const exitRoom = () => {
+    setRoomActive(false)
+    setRoomCode(null)
+    setPendingAction(null)
+  }
 
   useEffect(() => {
     const setMeta = (name: string, content: string) => {
@@ -144,8 +133,8 @@ export default function App() {
       el.href = href
     }
 
-    if (room.code) {
-      document.title = `${room.code} — Sharefy`
+    if (roomCode) {
+      document.title = `${roomCode} — Sharefy`
       setMeta('robots', 'noindex, nofollow')
       setCanonical('https://sharefy.online/')
     } else if (localDrop) {
@@ -177,137 +166,7 @@ export default function App() {
       setMeta('robots', 'index, follow')
       setCanonical('https://sharefy.online/')
     }
-  }, [room.code, localDrop, extensionPage, feedback])
-
-  const onChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
-    userEditedRef.current = true
-    room.markTyping()
-    setText(e.target.value)
-  }
-
-  const copy = async () => {
-    if (!text) return showToast('Nothing to copy')
-    try {
-      await navigator.clipboard.writeText(text)
-      showToast('Copied')
-    } catch {
-      taRef.current?.select()
-      document.execCommand('copy')
-      showToast('Copied')
-    }
-  }
-
-  const download = () => {
-    if (!text) return showToast('Nothing to download')
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = 'note.txt'
-    a.click()
-    URL.revokeObjectURL(a.href)
-    showToast('Saved note.txt')
-  }
-
-  const clear = () => {
-    setText('')
-    room.publish('')
-    taRef.current?.focus()
-    showToast('Cleared')
-  }
-
-  const copyRoomLink = async () => {
-    const url = `${location.origin}${location.pathname}?room=${room.code}`
-    try {
-      await navigator.clipboard.writeText(url)
-      showToast('Link copied — open it on any device')
-    } catch {
-      window.prompt('Copy this link:', url)
-    }
-  }
-
-  const attachFiles = async (list: FileList | null) => {
-    if (!list || list.length === 0) return
-    if (!room.code) {
-      showToast('Start a share to attach files')
-      return
-    }
-    setUploading(true)
-    let inlined = false
-    let note = text
-    for (const file of Array.from(list)) {
-      // text-y files get pasted straight into the note too, so they can be
-      // copy-pasted across devices like any other text
-      const isTexty =
-        file.type.startsWith('text/') || /\.(txt|md|json|js|ts|tsx|jsx|py|c|cpp|h|java|rs|go|rb|sh|yml|yaml|css|html|csv|log|xml)$/i.test(file.name)
-      if (isTexty) {
-        try {
-          const content = await file.text()
-          note = note
-            ? `${note}\n\n--- ${file.name} ---\n${content}`
-            : `--- ${file.name} ---\n${content}`
-          inlined = true
-        } catch {
-          /* fall through — still attach it as a file */
-        }
-      }
-      await room.addFile(file, filePassword)
-    }
-    if (inlined) {
-      userEditedRef.current = true
-      room.markTyping()
-      setText(note)
-    }
-    setUploading(false)
-    showToast(inlined ? 'Attached & pasted into the note' : 'Attached')
-  }
-
-  const downloadSharedFile = async (f: ShareFile) => {
-    try {
-      let bytes: Uint8Array | ArrayBuffer
-      if (f.r2Key) {
-        const res = await fetch(`/api/file/${encodeURIComponent(f.r2Key)}`)
-        if (!res.ok) {
-          showToast(res.status === 410 ? 'File expired' : 'Download failed')
-          return
-        }
-        bytes = await res.arrayBuffer()
-      } else if (f.data) {
-        const bin = atob(f.data)
-        const arr = new Uint8Array(bin.length)
-        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i)
-        bytes = arr
-      } else {
-        showToast('File unavailable')
-        return
-      }
-
-      if (f.encrypted) {
-        const pass = window.prompt(`Enter password to decrypt "${f.name}":`)
-        if (!pass) return
-        try {
-          bytes = await decryptBuffer(bytes instanceof Uint8Array ? (bytes.buffer as ArrayBuffer) : bytes, pass)
-        } catch {
-          showToast('Incorrect password')
-          return
-        }
-      }
-
-      const blob = new Blob([bytes as BlobPart], { type: f.mime || 'application/octet-stream' })
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob)
-      a.download = f.name || 'file'
-      a.click()
-      URL.revokeObjectURL(a.href)
-    } catch {
-      showToast('Download failed')
-    }
-  }
-
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0
-
-  const ghost =
-    'h-8 px-2.5 rounded-lg text-[13px] text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 ' +
-    'dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition'
+  }, [roomCode, localDrop, extensionPage, feedback])
 
   return (
     <div className={dark ? 'dark' : ''}>
@@ -321,203 +180,29 @@ export default function App() {
             <LocalDrop dark={dark} setDark={setDark} onBack={closePage} />
           ) : feedback ? (
             <Feedback dark={dark} setDark={setDark} onBack={closePage} />
-          ) : !room.code ? (
-            <Landing room={room} dark={dark} setDark={setDark} openFeedback={openFeedback} openLocalDrop={openLocalDrop} openExtension={openExtension} />
+          ) : roomActive ? (
+            <RoomWorkspace
+              dark={dark}
+              setDark={setDark}
+              openFeedback={openFeedback}
+              showToast={showToast}
+              pendingAction={pendingAction}
+              clearPendingAction={clearPendingAction}
+              onRoomCodeChange={setRoomCode}
+              onExit={exitRoom}
+            />
           ) : (
-            <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-            <div className="w-full max-w-2xl">
-            <div
-              className="relative rounded-2xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.12)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_16px_40px_-16px_rgba(0,0,0,0.7)]"
-              onDragOver={(e) => {
-                e.preventDefault()
-                setDragging(true)
-              }}
-              onDragLeave={(e) => {
-                // relatedTarget is null when the pointer leaves the window —
-                // only clear the overlay when actually leaving the card
-                const rel = e.relatedTarget
-                if (rel instanceof Node && e.currentTarget.contains(rel)) return
-                setDragging(false)
-              }}
-              onDrop={(e) => {
-                e.preventDefault()
-                setDragging(false)
-                void attachFiles(e.dataTransfer.files)
-              }}
-            >
-              {dragging && (
-                <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-violet-500/60 bg-violet-500/10 text-[14px] font-medium text-violet-600 dark:text-violet-300">
-                  Drop to attach
-                </div>
-              )}
-                <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-zinc-200 dark:border-zinc-800">
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={copyRoomLink}
-                      title="Copy share link"
-                      className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
-                    >
-                      <span className="font-mono text-[15px] font-semibold tracking-[0.18em] text-zinc-900 dark:text-zinc-50">
-                        {room.code}
-                      </span>
-                      <svg
-                        className="size-3.5 text-zinc-400"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect x="9" y="9" width="11" height="11" rx="2" />
-                        <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-                      </svg>
-                    </button>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-1.5 text-[12px] text-zinc-400 dark:text-zinc-500 tabular-nums">
-                      <span
-                        className={`size-1.5 rounded-full ${
-                          !room.connected
-                            ? 'bg-red-500'
-                            : room.ready
-                              ? 'bg-emerald-500'
-                              : 'bg-amber-400 animate-pulse'
-                        }`}
-                      />
-                      {!room.connected ? 'Offline' : room.ready ? 'Live' : 'Connecting…'}
-                      {room.ready &&
-                        room.peers > 0 &&
-                        ` · ${room.peers} other${room.peers > 1 ? 's' : ''}`}
-                    </span>
-                    <button
-                      onClick={() => setDark((d) => !d)}
-                      aria-label="Toggle theme"
-                      className="size-8 grid place-items-center rounded-lg text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-500 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition"
-                    >
-                      <ThemeIcon dark={dark} />
-                    </button>
-                  </div>
-                </header>
-
-                <textarea
-                  ref={taRef}
-                  autoFocus
-                  spellCheck={false}
-                  value={text}
-                  onChange={onChange}
-                  placeholder="Type or paste here — links, code, notes, anything. It appears on every other device in this share."
-                  className="block w-full h-[45vh] min-h-[220px] px-5 py-4 bg-transparent text-[15px] leading-7 text-zinc-900 placeholder:text-zinc-300 dark:text-zinc-100 dark:placeholder:text-zinc-600 outline-none resize-none"
-                />
-
-                {Object.values(room.files).length > 0 && (
-                  <ul className="divide-y divide-zinc-100 border-t border-zinc-200 dark:divide-zinc-800/70 dark:border-zinc-800">
-                    {Object.values(room.files)
-                      .sort((a, b) => b.addedAt - a.addedAt)
-                      .map((f) => (
-                        <li key={f.id} className="flex items-center gap-3 px-5 py-2.5">
-                          <FileIcon mime={f.mime} />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
-                              {f.name}
-                            </p>
-                            <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                              {formatBytes(f.size)} · shared by anyone who has this link
-                            </p>
-                          </div>
-                          <button onClick={() => downloadSharedFile(f)} className={ghost}>
-                            Download
-                          </button>
-                          <button
-                            onClick={() => room.removeFile(f.id)}
-                            title="Remove this file"
-                            className={`${ghost} px-2`}
-                          >
-                            <svg
-                              className="size-4"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M18 6 6 18M6 6l12 12" />
-                            </svg>
-                          </button>
-                        </li>
-                      ))}
-                  </ul>
-                )}
-
-                <footer className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-t border-zinc-200 dark:border-zinc-800">
-                  <p className="text-[12px] text-zinc-400 dark:text-zinc-500 tabular-nums">
-                    {words.toLocaleString()} words · {text.length.toLocaleString()} characters
-                  </p>
-                  <div className="flex items-center gap-1">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      multiple
-                      className="hidden"
-                      onChange={(e) => {
-                        void attachFiles(e.target.files)
-                        e.target.value = ''
-                      }}
-                    />
-                    <input
-                      type="password"
-                      value={filePassword}
-                      onChange={(e) => setFilePassword(e.target.value)}
-                      placeholder="Lock password (opt)"
-                      aria-label="Optional file password"
-                      className="h-8 w-36 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-[12px] text-zinc-800 placeholder:text-zinc-400 outline-none focus:border-violet-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
-                    />
-                    <button
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={uploading}
-                      className={`${ghost} disabled:opacity-50`}
-                    >
-                      {uploading ? 'Attaching…' : 'Attach file'}
-                    </button>
-                    <button onClick={copy} className={ghost}>
-                      Copy
-                    </button>
-                    <button onClick={download} className={ghost}>
-                      Download
-                    </button>
-                    <button
-                      onClick={clear}
-                      className={`${ghost} text-red-500/80 hover:text-red-600 dark:text-red-400/80 dark:hover:text-red-400`}
-                    >
-                      Clear
-                    </button>
-                    <button onClick={room.leave} className={ghost}>
-                      Leave
-                    </button>
-                    <button
-                      onClick={openFeedback}
-                      className={`${ghost} text-violet-600 hover:text-violet-700 dark:text-violet-400 dark:hover:text-violet-300`}
-                    >
-                      Feedback
-                    </button>
-                  </div>
-                </footer>
-              </div>
-
-              {room.error && (
-                <p className="mt-4 text-center text-[13px] text-red-500 dark:text-red-400">
-                  {room.error}
-                </p>
-              )}
-              <p className="mt-5 text-center text-[12px] text-zinc-400 dark:text-zinc-600">
-                {room.enabled
-                  ? `Shares sync live · links expire after ${TTL_LABEL}`
-                  : 'Firebase not configured — running offline'}
-              </p>
-            </div>
-          </div>
-        )}
+            <Landing
+              enabled={firebaseEnabled}
+              onCreateRoom={startRoom}
+              onJoinRoom={joinRoom}
+              dark={dark}
+              setDark={setDark}
+              openFeedback={openFeedback}
+              openLocalDrop={openLocalDrop}
+              openExtension={openExtension}
+            />
+          )}
         </Suspense>
       </div>
 
@@ -534,14 +219,18 @@ export default function App() {
 }
 
 function Landing({
-  room,
+  enabled,
+  onCreateRoom,
+  onJoinRoom,
   dark,
   setDark,
   openFeedback,
   openLocalDrop,
   openExtension,
 }: {
-  room: Room
+  enabled: boolean
+  onCreateRoom: () => void
+  onJoinRoom: (code: string) => void
   dark: boolean
   setDark: Dispatch<SetStateAction<boolean>>
   openFeedback: () => void
@@ -552,9 +241,11 @@ function Landing({
   const [heroTab, setHeroTab] = useState<'create' | 'join'>('create')
   const [openFaq, setOpenFaq] = useState(0)
 
-  const onSubmitJoin = async (e: FormEvent<HTMLFormElement>) => {
+  const onSubmitJoin = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (await room.join(joinCode)) setJoinCode('')
+    if (joinCode.length !== 6) return
+    onJoinRoom(joinCode)
+    setJoinCode('')
   }
 
   return (
@@ -622,8 +313,8 @@ function Landing({
               <ThemeIcon dark={dark} />
             </button>
             <button
-              onClick={() => void room.create()}
-              disabled={!room.enabled}
+              onClick={onCreateRoom}
+              disabled={!enabled}
               className="h-8 rounded-lg bg-zinc-900 text-white text-[13px] font-medium px-3.5 hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 transition"
             >
               Start a share
@@ -716,8 +407,8 @@ function Landing({
                       Paste text, code, or drop files up to 250 MB (50 MB with password lock). Syncs live across all your devices.
                     </p>
                     <button
-                      onClick={() => void room.create()}
-                      disabled={!room.enabled}
+                      onClick={onCreateRoom}
+                      disabled={!enabled}
                       className="mt-4 h-11 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[14px] font-medium hover:from-violet-500 hover:to-indigo-500 shadow-[0_8px_24px_-8px_rgb(124_58_237_/_0.6)] disabled:opacity-40 disabled:cursor-not-allowed transition"
                     >
                       Create Live Clipboard →
@@ -740,7 +431,7 @@ function Landing({
                   />
                   <button
                     type="submit"
-                    disabled={!room.enabled || joinCode.length !== 6}
+                    disabled={!enabled || joinCode.length !== 6}
                     className="mt-3 h-11 w-full rounded-xl bg-zinc-900 text-white text-[14px] font-medium hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 transition"
                   >
                     Join Room →
@@ -749,7 +440,7 @@ function Landing({
               )}
 
               <div className="mt-4 flex items-center justify-between border-t border-zinc-200/80 pt-3 text-[11px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                <span>{room.enabled ? '● Ready · HTTPS encrypted' : 'Offline mode'}</span>
+                <span>{enabled ? '● Ready · HTTPS encrypted' : 'Offline mode'}</span>
                 <span>Expires in {TTL_LABEL}</span>
               </div>
             </div>
@@ -979,36 +670,6 @@ function cleanCodeInput(raw: string): string {
     .toUpperCase()
     .replace(/[^A-HJ-NP-Z2-9]/g, '')
     .slice(0, 6)
-}
-
-function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`
-}
-
-function FileIcon({ mime }: { mime: string }) {
-  const color = mime.startsWith('image/')
-    ? 'text-sky-500'
-    : /pdf/.test(mime)
-      ? 'text-red-500'
-      : mime.startsWith('text/')
-        ? 'text-zinc-500'
-        : 'text-violet-500'
-  return (
-    <svg
-      className={`size-4 shrink-0 ${color}`}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <path d="M14 2v6h6" />
-    </svg>
-  )
 }
 
 function ThemeIcon({ dark }: { dark: boolean }) {
