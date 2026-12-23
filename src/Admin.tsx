@@ -453,7 +453,11 @@ function Overview({
                 <div className="text-[12px] text-zinc-400 dark:text-zinc-500">
                   {r.chars > 0 ? `${r.chars.toLocaleString()} chars · ` : ''}
                   {r.fileCount > 0 ? `${r.fileCount} file${r.fileCount === 1 ? '' : 's'} · ` : ''}
-                  {r.expiresAt ? relTime(r.expiresAt, now) : 'no expiry'}
+                  {r.expiresAt
+                    ? r.expiresAt <= now
+                      ? `expired ${timeAgo(r.expiresAt, now)}`
+                      : `expires ${relTime(r.expiresAt, now)}`
+                    : 'no expiry'}
                 </div>
               </div>
             ))}
@@ -754,7 +758,7 @@ function timeAgo(ts: number, now: number): string {
 
 function relTime(ts: number, now: number): string {
   const diff = ts - now
-  if (diff <= 0) return 'just now'
+  if (diff <= 0) return 'expired'
   const m = Math.floor(diff / 60000)
   if (m < 60) return `in ${m}m`
   const h = Math.floor(diff / 3600000)
