@@ -54,12 +54,20 @@ export default function App() {
   // opening the secret URL (?admin=<token>). The token is baked into the bundle,
   // so it is "hard to find," not cryptographically unbreakable — the truly
   // locked version is Firebase/Google sign-in, which isn't wired up yet.
-  const pageParam = new URLSearchParams(location.search).get('page')
+  const resolvePage = () => {
+    const path = location.pathname.replace(/\/+$/, '') || '/'
+    const pageParam = new URLSearchParams(location.search).get('page')
+    if (path === '/feedback' || pageParam === 'feedback') return 'feedback' as const
+    if (path === '/localdrop' || pageParam === 'localdrop') return 'localdrop' as const
+    if (path === '/extension' || pageParam === 'extension') return 'extension' as const
+    return null
+  }
+  const initialPage = resolvePage()
   const adminParam = new URLSearchParams(location.search).get('admin')
   const ADMIN_TOKEN = import.meta.env.VITE_ADMIN_TOKEN
-  const [feedback, setFeedback] = useState(() => pageParam === 'feedback')
-  const [localDrop, setLocalDrop] = useState(() => pageParam === 'localdrop')
-  const [extensionPage, setExtensionPage] = useState(() => pageParam === 'extension')
+  const [feedback, setFeedback] = useState(() => initialPage === 'feedback')
+  const [localDrop, setLocalDrop] = useState(() => initialPage === 'localdrop')
+  const [extensionPage, setExtensionPage] = useState(() => initialPage === 'extension')
   const [admin, setAdmin] = useState(
     () => !!ADMIN_TOKEN && !!adminParam && adminParam === ADMIN_TOKEN,
   )
@@ -71,10 +79,21 @@ export default function App() {
     setAdmin(false)
     const url = new URL(location.href)
     url.searchParams.delete('admin')
-    if (next) url.searchParams.set('page', next)
-    else url.searchParams.delete('page')
-    history.replaceState(null, '', url)
+    url.searchParams.delete('page')
+    url.pathname = next ? `/${next}` : '/'
+    history.pushState(null, '', url)
   }
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = resolvePage()
+      setFeedback(next === 'feedback')
+      setLocalDrop(next === 'localdrop')
+      setExtensionPage(next === 'extension')
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
   const openFeedback = () => setPage('feedback')
   const openLocalDrop = () => setPage('localdrop')
   const openExtension = () => setPage('extension')
@@ -106,8 +125,59 @@ export default function App() {
   }, [text, code, ready, publish])
 
   useEffect(() => {
-    document.title = room.code ? `${room.code} — Sharefy` : 'Sharefy — your clipboard, everywhere'
-  }, [room.code])
+    const setMeta = (name: string, content: string) => {
+      let el = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)
+      if (!el) {
+        el = document.createElement('meta')
+        el.name = name
+        document.head.appendChild(el)
+      }
+      el.content = content
+    }
+    const setCanonical = (href: string) => {
+      let el = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+      if (!el) {
+        el = document.createElement('link')
+        el.rel = 'canonical'
+        document.head.appendChild(el)
+      }
+      el.href = href
+    }
+
+    if (room.code) {
+      document.title = `${room.code} — Sharefy`
+      setMeta('robots', 'noindex, nofollow')
+      setCanonical('https://sharefy.online/')
+    } else if (localDrop) {
+      document.title = 'Local Drop — Unlimited P2P File Transfer | Sharefy'
+      setMeta(
+        'description',
+        'Send files of any size directly between phone and PC over WebRTC peer-to-peer with no upload limits and no account.',
+      )
+      setMeta('robots', 'index, follow')
+      setCanonical('https://sharefy.online/localdrop')
+    } else if (extensionPage) {
+      document.title = 'Browser Extension — Instant Clipboard & Tab Sync | Sharefy'
+      setMeta(
+        'description',
+        'Install the Sharefy browser extension for Chrome, Edge, Brave, and Firefox to send links, text, and files up to 250 MB between desktop and mobile.',
+      )
+      setMeta('robots', 'index, follow')
+      setCanonical('https://sharefy.online/extension')
+    } else if (feedback) {
+      document.title = 'Feedback & Queries — Sharefy'
+      setMeta('robots', 'index, follow')
+      setCanonical('https://sharefy.online/feedback')
+    } else {
+      document.title = 'Sharefy — Free Online Clipboard & Cross-Device File Share'
+      setMeta(
+        'description',
+        'Free online clipboard and file sharing between phone and PC. Copy text, code, links, or files up to 250 MB (or unlimited P2P via Local Drop) with a 6-character link. No sign-up required.',
+      )
+      setMeta('robots', 'index, follow')
+      setCanonical('https://sharefy.online/')
+    }
+  }, [room.code, localDrop, extensionPage, feedback])
 
   const onChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     userEditedRef.current = true
@@ -512,24 +582,36 @@ function Landing({
             <a href="#faq" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition">
               FAQ
             </a>
-            <button
-              onClick={openLocalDrop}
+            <a
+              href="/localdrop"
+              onClick={(e) => {
+                e.preventDefault()
+                openLocalDrop()
+              }}
               className="text-[13px] font-medium text-violet-600 hover:text-violet-500 transition dark:text-violet-400 dark:hover:text-violet-300"
             >
               Local Drop
-            </button>
-            <button
-              onClick={openExtension}
+            </a>
+            <a
+              href="/extension"
+              onClick={(e) => {
+                e.preventDefault()
+                openExtension()
+              }}
               className="text-[13px] text-zinc-500 hover:text-zinc-900 transition dark:text-zinc-400 dark:hover:text-zinc-100"
             >
               Extension
-            </button>
-            <button
-              onClick={openFeedback}
+            </a>
+            <a
+              href="/feedback"
+              onClick={(e) => {
+                e.preventDefault()
+                openFeedback()
+              }}
               className="text-[13px] text-zinc-500 hover:text-zinc-900 transition dark:text-zinc-400 dark:hover:text-zinc-100"
             >
               Feedback
-            </button>
+            </a>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -744,7 +826,7 @@ function Landing({
               ],
               [
                 'Copy, attach, or download',
-                'Grab text to your clipboard, attach files up to 4 MB, or save anything as a .txt.',
+                'Grab text to your clipboard, attach files up to 250 MB (50 MB with password lock), or use Local Drop for unlimited P2P transfers.',
               ],
               ['Plain text, no lock-in', 'Works with code, URLs, markdown, logs, or a full document — paste it anywhere, forever.'],
             ].map(([t, d]) => (
@@ -770,12 +852,12 @@ function Landing({
             {[
               [
                 'What can I share?',
-                'Text — links, code, snippets, markdown, logs, a full document — plus files up to 4 MB: PDFs, images, docs. Attach one and anyone with the link can download it; text files also get pasted into the note. It’s a live bridge between devices, not a notepad.',
+                'Text — links, code, snippets, markdown, logs, a full document — plus files up to 250 MB (50 MB with password lock): PDFs, images, videos, archives, and docs. For unlimited file sizes, use Local Drop (P2P).',
               ],
               ['Is it free?', 'Yes. No sign-up, no paywall, no ads. Open the link, type, done.'],
               [
                 'Who can see my share?',
-                'Anyone who has the 6-letter link code. Codes are random, so treat a code like a password — don’t share it if the content is sensitive.',
+                'Anyone who has the 6-letter link code. Codes are random, and you can add an optional password lock for end-to-end encrypted rooms.',
               ],
               [
                 'How long does a share last?',
@@ -783,7 +865,7 @@ function Landing({
               ],
               [
                 'Is there a size limit?',
-                'Text: up to 200,000 characters per share — about 40,000 words, or a very long novel. Files: up to 4 MB each, so PDFs, images, and docs fit fine.',
+                'Text: up to 200,000 characters per share. Cloud file uploads: up to 250 MB per file (50 MB with password lock). Local Drop P2P has no file size limit.',
               ],
               [
                 'Does it work offline?',
@@ -795,6 +877,8 @@ function Landing({
                 className="rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
               >
                 <button
+                  type="button"
+                  aria-expanded={openFaq === i}
                   onClick={() => setOpenFaq(openFaq === i ? -1 : i)}
                   className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
                 >
@@ -815,11 +899,15 @@ function Landing({
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-                {openFaq === i && (
-                  <p className="px-5 pb-4 text-[13px] leading-6 text-zinc-500 dark:text-zinc-400">
-                    {a}
-                  </p>
-                )}
+                <p
+                  className={
+                    openFaq === i
+                      ? 'px-5 pb-4 text-[13px] leading-6 text-zinc-500 dark:text-zinc-400'
+                      : 'hidden'
+                  }
+                >
+                  {a}
+                </p>
               </div>
             ))}
           </div>
@@ -838,24 +926,36 @@ function Landing({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-zinc-400 dark:text-zinc-600">
-            <button
-              onClick={openLocalDrop}
+            <a
+              href="/localdrop"
+              onClick={(e) => {
+                e.preventDefault()
+                openLocalDrop()
+              }}
               className="text-[13px] font-medium text-violet-600 hover:text-violet-500 transition dark:text-violet-400 dark:hover:text-violet-300"
             >
               Local Drop
-            </button>
-            <button
-              onClick={openExtension}
+            </a>
+            <a
+              href="/extension"
+              onClick={(e) => {
+                e.preventDefault()
+                openExtension()
+              }}
               className="text-[13px] text-zinc-500 hover:text-zinc-900 transition dark:text-zinc-400 dark:hover:text-zinc-100"
             >
               Extension
-            </button>
-            <button
-              onClick={openFeedback}
+            </a>
+            <a
+              href="/feedback"
+              onClick={(e) => {
+                e.preventDefault()
+                openFeedback()
+              }}
               className="transition hover:text-zinc-900 dark:hover:text-zinc-200"
             >
               Feedback &amp; queries
-            </button>
+            </a>
             <span>React · Vite · Firebase · Built to be fast and quiet.</span>
           </div>
         </div>

@@ -6,15 +6,16 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sharefy — your clipboard, everywhere</title>
+    <title>Sharefy — Free Online Clipboard &amp; Cross-Device File Share</title>
     <meta
       name="description"
-      content="Sharefy is a live bridge between your devices — copy a link, snippet, code, note, or document on your phone and paste it on your PC, or the other way round. No account, no app, just a link that stays live as it changes."
+      content="Free online clipboard and file sharing between phone and PC. Copy text, code, links, or files up to 250 MB (or unlimited P2P via Local Drop) with a 6-character link. No sign-up required."
     />
+    <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#7c3aed" />
     <meta
       name="keywords"
-      content="online clipboard, cross device clipboard, share text online, share files online, P2P file transfer, WebRTC local drop, copy paste between phone and PC, Sharefy"
+      content="online clipboard, cross device clipboard, share text online, share files online, P2P file transfer, WebRTC local drop, copy paste between phone and PC, clipboard sync, Sharefy"
     />
     <link rel="canonical" href="https://sharefy.online/" />
     <script type="application/ld+json">
@@ -25,12 +26,61 @@
         "url": "https://sharefy.online/",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Any",
-        "description": "Real-time cross-device clipboard and file sharing — copy text, code, or files up to 250 MB (or unlimited P2P via Local Drop) with a 6-character link. No account required.",
+        "browserRequirements": "Requires JavaScript",
+        "description": "Real-time cross-device online clipboard and file sharing — copy text, code, or files up to 250 MB (or unlimited P2P via Local Drop) with a 6-character link. No account required.",
+        "featureList": [
+          "Real-time two-way clipboard sync across devices",
+          "6-character link codes with no sign-up",
+          "File sharing up to 250 MB (50 MB with password encryption)",
+          "Unlimited P2P file transfer via WebRTC Local Drop",
+          "Browser extension for Chrome, Edge, Brave, and Firefox"
+        ],
+        "screenshot": "https://sharefy.online/og-image.png",
         "offers": {
           "@type": "Offer",
           "price": "0",
           "priceCurrency": "USD"
         }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What can I share on Sharefy?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Text — links, code, snippets, markdown, logs, or a full document — plus files up to 250 MB (50 MB with password lock). For unlimited file sizes on the same network or peer-to-peer, use Local Drop."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Sharefy free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. No sign-up, no paywall, and no ads. Open the link, type or drop a file, and share."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Who can see my share?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Anyone who has the 6-character link code. You can also add an optional password lock for end-to-end encrypted rooms."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is there a size limit?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Text supports up to 200,000 characters per share. Cloud file uploads support up to 250 MB per file (50 MB with password lock), and Local Drop P2P has no file size limit."
+            }
+          }
+        ]
       }
     </script>
     <!-- Open Graph / social sharing preview -->
@@ -57,10 +107,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pacifico&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
-    <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet" />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pacifico&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <style>
       html {
         background: #f4f4f5;
@@ -68,10 +125,31 @@
       html:has(.dark) {
         background: #09090b;
       }
+      .seo-shell {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 4rem 1.25rem;
+        font-family: system-ui, -apple-system, sans-serif;
+        color: #18181b;
+      }
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main class="seo-shell">
+        <h1>Sharefy — Free Online Clipboard &amp; Cross-Device File Share</h1>
+        <p>
+          Copy text, code, links, or files up to 250 MB on one device and paste on another in real
+          time. No accounts, no apps to install — just a 6-character link that stays live as it
+          changes.
+        </p>
+        <nav aria-label="Primary">
+          <a href="/localdrop">Local Drop (Unlimited P2P File Transfer)</a> ·
+          <a href="/extension">Browser Extension</a> ·
+          <a href="/feedback">Feedback</a>
+        </nav>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

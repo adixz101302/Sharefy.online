@@ -1,3 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /*?room=
+Disallow: /*?admin=
+Disallow: /api/
+
 Sitemap: https://sharefy.online/sitemap.xml
