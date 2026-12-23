@@ -1,0 +1,10 @@
+# Sharefy
+
+> Free online clipboard and cross-device file sharing — copy text, code, links, or files up to 250 MB between phone and PC with a 6-character link, or send unlimited files P2P via WebRTC Local Drop. No sign-up required.
+
+## Pages
+
+- [Home](https://sharefy.online/): Create or join a live 6-character clipboard room with optional password encryption and 250 MB cloud file sharing (50 MB when password-locked).
+- [Local Drop](https://sharefy.online/localdrop): Unlimited peer-to-peer file transfer over WebRTC directly between devices.
+- [Browser Extension](https://sharefy.online/extension): Chrome, Edge, Brave, and Firefox extension for instant clipboard and tab syncing.
+- [Feedback](https://sharefy.online/feedback): Submit feedback or questions about Sharefy.

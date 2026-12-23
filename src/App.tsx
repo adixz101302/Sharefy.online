@@ -633,6 +633,7 @@ function Landing({
       </nav>
 
       {/* --- hero --------------------------------------------------------------- */}
+      <main>
       <section id="start" className="relative overflow-hidden">
         {/* subtle ambient glow */}
         <div
@@ -747,7 +748,7 @@ function Landing({
                 </form>
               )}
 
-              <div className="mt-4 flex items-center justify-between border-t border-zinc-200/80 pt-3 text-[11px] text-zinc-400 dark:border-zinc-800 dark:text-zinc-500">
+              <div className="mt-4 flex items-center justify-between border-t border-zinc-200/80 pt-3 text-[11px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
                 <span>{room.enabled ? '● Ready · HTTPS encrypted' : 'Offline mode'}</span>
                 <span>Expires in {TTL_LABEL}</span>
               </div>
@@ -913,6 +914,7 @@ function Landing({
           </div>
         </div>
       </section>
+      </main>
 
       {/* --- footer ---------------------------------------------------------------- */}
       <footer className="border-t border-zinc-200 dark:border-zinc-800">
@@ -925,7 +927,7 @@ function Landing({
               — your clipboard, everywhere
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-zinc-400 dark:text-zinc-600">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-zinc-500 dark:text-zinc-400">
             <a
               href="/localdrop"
               onClick={(e) => {
