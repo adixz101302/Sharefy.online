@@ -2,7 +2,9 @@ import {
   ChangeEvent,
   Dispatch,
   FormEvent,
+  Suspense,
   SetStateAction,
+  lazy,
   useCallback,
   useEffect,
   useRef,
@@ -10,10 +12,11 @@ import {
 } from 'react'
 import { useRoom, type Room, type ShareFile, ROOM_TTL_HOURS } from './useRoom'
 import { decryptBuffer } from './crypto'
-import Feedback from './Feedback'
-import Admin from './Admin'
-import LocalDrop from './LocalDrop'
-import ExtensionPage from './ExtensionPage'
+
+const Feedback = lazy(() => import('./Feedback'))
+const Admin = lazy(() => import('./Admin'))
+const LocalDrop = lazy(() => import('./LocalDrop'))
+const ExtensionPage = lazy(() => import('./ExtensionPage'))
 
 const NOTE_KEY = 'mininic:note'
 const THEME_KEY = 'mininic:theme'
@@ -239,18 +242,19 @@ export default function App() {
   return (
     <div className={dark ? 'dark' : ''}>
       <div className="min-h-dvh bg-zinc-100 dark:bg-zinc-950 transition-colors">
-        {admin ? (
-          <Admin dark={dark} setDark={setDark} onBack={closePage} />
-        ) : extensionPage ? (
-          <ExtensionPage dark={dark} setDark={setDark} onBack={closePage} onOpenLocalDrop={openLocalDrop} />
-        ) : localDrop ? (
-          <LocalDrop dark={dark} setDark={setDark} onBack={closePage} />
-        ) : feedback ? (
-          <Feedback dark={dark} setDark={setDark} onBack={closePage} />
-        ) : !room.code ? (
-          <Landing room={room} dark={dark} setDark={setDark} openFeedback={openFeedback} openLocalDrop={openLocalDrop} openExtension={openExtension} />
-        ) : (
-          <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
+        <Suspense fallback={<div className="min-h-dvh grid place-items-center text-[13px] text-zinc-500">Loading…</div>}>
+          {admin ? (
+            <Admin dark={dark} setDark={setDark} onBack={closePage} />
+          ) : extensionPage ? (
+            <ExtensionPage dark={dark} setDark={setDark} onBack={closePage} onOpenLocalDrop={openLocalDrop} />
+          ) : localDrop ? (
+            <LocalDrop dark={dark} setDark={setDark} onBack={closePage} />
+          ) : feedback ? (
+            <Feedback dark={dark} setDark={setDark} onBack={closePage} />
+          ) : !room.code ? (
+            <Landing room={room} dark={dark} setDark={setDark} openFeedback={openFeedback} openLocalDrop={openLocalDrop} openExtension={openExtension} />
+          ) : (
+            <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
             <div className="w-full max-w-2xl">
             <div
               className="relative rounded-2xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.12)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_16px_40px_-16px_rgba(0,0,0,0.7)]"
@@ -444,6 +448,7 @@ export default function App() {
             </div>
           </div>
         )}
+        </Suspense>
       </div>
 
       <div
