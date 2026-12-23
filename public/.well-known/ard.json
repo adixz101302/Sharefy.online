@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:sharefy.online:docs:llms",
+      "displayName": "Sharefy — Online Clipboard & File Sharing",
+      "type": "text/markdown",
+      "url": "https://sharefy.online/llms.txt",
+      "representativeQueries": [
+        "share text between phone and pc",
+        "online clipboard without login",
+        "peer to peer file transfer local drop"
+      ]
+    }
+  ]
+}
