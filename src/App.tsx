@@ -25,7 +25,9 @@ const ROOM_TTL_HOURS = Number(import.meta.env.VITE_SHARE_TTL_HOURS) || 12
 
 // human-readable TTL that tracks whatever VITE_SHARE_TTL_HOURS is set to
 const TTL_LABEL =
-  ROOM_TTL_HOURS % 24 === 0 ? `${ROOM_TTL_HOURS / 24} day${ROOM_TTL_HOURS === 24 ? '' : 's'}` : `${ROOM_TTL_HOURS} hour${ROOM_TTL_HOURS === 1 ? '' : 's'}`
+  ROOM_TTL_HOURS % 24 === 0
+    ? `${ROOM_TTL_HOURS / 24} day${ROOM_TTL_HOURS === 24 ? '' : 's'}`
+    : `${ROOM_TTL_HOURS} hour${ROOM_TTL_HOURS === 1 ? '' : 's'}`
 
 export default function App() {
   const [dark, setDark] = useState(() =>
@@ -39,7 +41,9 @@ export default function App() {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [roomCode, setRoomCode] = useState<string | null>(null)
   const [roomActive, setRoomActive] = useState(() =>
-    typeof window !== 'undefined' ? Boolean(new URLSearchParams(location.search).get('room')) : false,
+    typeof window !== 'undefined'
+      ? Boolean(new URLSearchParams(location.search).get('room'))
+      : false,
   )
   const [pendingAction, setPendingAction] = useState<PendingRoomAction>(null)
   const clearPendingAction = useCallback(() => setPendingAction(null), [])
@@ -175,11 +179,22 @@ export default function App() {
   return (
     <div className={dark ? 'dark' : ''}>
       <div className="min-h-dvh bg-zinc-100 dark:bg-zinc-950 transition-colors">
-        <Suspense fallback={<div className="min-h-dvh grid place-items-center text-[13px] text-zinc-500">Loading…</div>}>
+        <Suspense
+          fallback={
+            <div className="min-h-dvh grid place-items-center text-[13px] text-zinc-500">
+              Loading…
+            </div>
+          }
+        >
           {admin ? (
             <Admin dark={dark} setDark={setDark} onBack={closePage} />
           ) : extensionPage ? (
-            <ExtensionPage dark={dark} setDark={setDark} onBack={closePage} onOpenLocalDrop={openLocalDrop} />
+            <ExtensionPage
+              dark={dark}
+              setDark={setDark}
+              onBack={closePage}
+              onOpenLocalDrop={openLocalDrop}
+            />
           ) : localDrop ? (
             <LocalDrop dark={dark} setDark={setDark} onBack={closePage} />
           ) : feedback ? (
@@ -329,286 +344,302 @@ function Landing({
 
       {/* --- hero --------------------------------------------------------------- */}
       <main>
-      <section id="start" className="relative overflow-hidden">
-        {/* subtle ambient glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-96 w-[44rem] rounded-full bg-gradient-to-tr from-violet-500/20 via-indigo-500/15 to-fuchsia-500/15 blur-3xl dark:from-violet-600/20 dark:via-indigo-600/15 dark:to-fuchsia-600/10"
-        />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-16 sm:pt-20 sm:pb-24 lg:grid-cols-12 lg:gap-10">
-          {/* Left: Brand & Value Prop */}
-          <div className="lg:col-span-7 text-center lg:text-left">
-            <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200/80 bg-white/80 px-3 py-1 text-[12px] font-medium text-zinc-600 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300">
-              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Live cross-device sync · No sign-up
-            </span>
-
-            <h1 className="mt-6 text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-6xl leading-[1.08]">
-              Your clipboard,{' '}
-              <span className="bg-gradient-to-r from-violet-600 via-indigo-500 to-fuchsia-500 bg-clip-text text-transparent dark:from-violet-400 dark:via-indigo-400 dark:to-fuchsia-400">
-                everywhere.
+        <section id="start" className="relative overflow-hidden">
+          {/* subtle ambient glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-96 w-[44rem] rounded-full bg-gradient-to-tr from-violet-500/20 via-indigo-500/15 to-fuchsia-500/15 blur-3xl dark:from-violet-600/20 dark:via-indigo-600/15 dark:to-fuchsia-600/10"
+          />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-16 sm:pt-20 sm:pb-24 lg:grid-cols-12 lg:gap-10">
+            {/* Left: Brand & Value Prop */}
+            <div className="lg:col-span-7 text-center lg:text-left">
+              <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200/80 bg-white/80 px-3 py-1 text-[12px] font-medium text-zinc-600 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300">
+                <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Live cross-device sync · No sign-up
               </span>
-            </h1>
 
-            <p className="mt-5 max-w-xl mx-auto lg:mx-0 text-[16px] leading-7 text-zinc-600 dark:text-zinc-400">
-              Copy text, code, links, or files on one device and paste on another in real time. No
-              accounts, no apps to install — just a 6-character link that stays live as it changes.
-            </p>
-
-            {/* Feature pills */}
-            <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-2.5 text-[12px] font-medium text-zinc-600 dark:text-zinc-300">
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
-                <span className="size-1.5 rounded-full bg-violet-500" />
-                Real-time Sync
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
-                <span className="size-1.5 rounded-full bg-indigo-500" />
-                250 MB File Drop
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
-                <span className="size-1.5 rounded-full bg-emerald-500" />
-                Auto-expires in {TTL_LABEL}
-              </span>
-            </div>
-          </div>
-
-          {/* Right: Interactive Quick-Launch Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-zinc-200/90 bg-white/90 p-5 shadow-[0_12px_40px_-15px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-900/90 dark:shadow-[0_20px_50px_-15px_rgba(0,0,0,0.7)]">
-              {/* Card Tabs */}
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-950/70">
-                <button
-                  type="button"
-                  onClick={() => setHeroTab('create')}
-                  className={`h-9 rounded-lg text-[13px] font-medium transition ${
-                    heroTab === 'create'
-                      ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-50'
-                      : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
-                  }`}
-                >
-                  Start a Share
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHeroTab('join')}
-                  className={`h-9 rounded-lg text-[13px] font-medium transition ${
-                    heroTab === 'join'
-                      ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-50'
-                      : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
-                  }`}
-                >
-                  Join with Code
-                </button>
-              </div>
-
-              {heroTab === 'create' ? (
-                <div className="mt-5">
-                  <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 p-5 text-center dark:border-zinc-700 dark:bg-zinc-950/50">
-                    <p className="text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
-                      Instant 6-character clipboard room
-                    </p>
-                    <p className="mt-1 text-[12px] text-zinc-500 dark:text-zinc-400">
-                      Paste text, code, or drop files up to 250 MB (50 MB with password lock). Syncs live across all your devices.
-                    </p>
-                    <button
-                      onClick={onCreateRoom}
-                      disabled={!enabled}
-                      className="mt-4 h-11 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[14px] font-medium hover:from-violet-500 hover:to-indigo-500 shadow-[0_8px_24px_-8px_rgb(124_58_237_/_0.6)] disabled:opacity-40 disabled:cursor-not-allowed transition"
-                    >
-                      Create Live Clipboard →
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={onSubmitJoin} className="mt-5">
-                  <label className="block text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
-                    Enter 6-character link code
-                  </label>
-                  <input
-                    value={joinCode}
-                    onChange={(e) => setJoinCode(cleanCodeInput(e.target.value))}
-                    placeholder="ABC123"
-                    inputMode="text"
-                    autoComplete="off"
-                    aria-label="Link code"
-                    className="mt-2 h-12 w-full px-4 rounded-xl bg-zinc-50 border border-zinc-300 text-center text-[18px] font-mono font-semibold tracking-[0.25em] uppercase text-zinc-900 placeholder:text-zinc-400 outline-none focus:border-violet-500 dark:bg-zinc-950 dark:border-zinc-700 dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:border-violet-400 transition"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!enabled || joinCode.length !== 6}
-                    className="mt-3 h-11 w-full rounded-xl bg-zinc-900 text-white text-[14px] font-medium hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 transition"
-                  >
-                    Join Room →
-                  </button>
-                </form>
-              )}
-
-              <div className="mt-4 flex items-center justify-between border-t border-zinc-200/80 pt-3 text-[11px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                <span>{enabled ? '● Ready · HTTPS encrypted' : 'Offline mode'}</span>
-                <span>Expires in {TTL_LABEL}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* --- how it works -------------------------------------------------------- */}
-      <section id="how" className="border-t border-zinc-200 dark:border-zinc-800">
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-          <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            How it works
-          </h2>
-          <p className="mt-2 text-[14px] text-zinc-500 dark:text-zinc-400">
-            Three steps, no account, no installs.
-          </p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
-            {[
-              {
-                n: '1',
-                t: 'Start a share',
-                d: 'Click “Start a share” and get a 6-letter code — anything you type or paste is already saved and syncing.',
-              },
-              {
-                n: '2',
-                t: 'Open it anywhere',
-                d: 'Send the link to your phone, tablet, or a friend’s browser — it opens in any device, no app download.',
-              },
-              {
-                n: '3',
-                t: 'Copy & paste across devices',
-                d: 'Type on one screen, paste on another, both ways. Keep editing and watch it update live.',
-              },
-            ].map(({ n, t, d }) => (
-              <div
-                key={n}
-                className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-zinc-800 dark:bg-zinc-900"
-              >
-                <span className="grid size-7 place-items-center rounded-lg bg-zinc-900 text-[13px] font-bold text-white dark:bg-white dark:text-zinc-900">
-                  {n}
+              <h1 className="mt-6 text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-6xl leading-[1.08]">
+                Your clipboard,{' '}
+                <span className="bg-gradient-to-r from-violet-600 via-indigo-500 to-fuchsia-500 bg-clip-text text-transparent dark:from-violet-400 dark:via-indigo-400 dark:to-fuchsia-400">
+                  everywhere.
                 </span>
-                <h3 className="mt-4 text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">
-                  {t}
-                </h3>
-                <p className="mt-1.5 text-[13px] leading-6 text-zinc-500 dark:text-zinc-400">{d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+              </h1>
 
-      {/* --- features ------------------------------------------------------------ */}
-      <section
-        id="features"
-        className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/40"
-      >
-        <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-          <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Built to be out of the way
-          </h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              [
-                'Phone ↔ PC, both ways',
-                'Copy on one device, paste on the other — links, snippets, code, notes. No cable, no Bluetooth, no app.',
-              ],
-              ['Live, not just once', 'Keep typing on one device and watch it update everywhere, in real time.'],
-              [
-                'No account, no app',
-                'Everything runs in the browser. Open the link on any phone, tablet, or PC and start pasting.',
-              ],
-              [
-                `${TTL_LABEL} links`,
-                `Shared content lives for ${TTL_LABEL}, then vanishes. No clutter, no cleanup.`,
-              ],
-              [
-                'Copy, attach, or download',
-                'Grab text to your clipboard, attach files up to 250 MB (50 MB with password lock), or use Local Drop for unlimited P2P transfers.',
-              ],
-              ['Plain text, no lock-in', 'Works with code, URLs, markdown, logs, or a full document — paste it anywhere, forever.'],
-            ].map(([t, d]) => (
-              <div
-                key={t}
-                className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-zinc-800 dark:bg-zinc-900"
-              >
-                <h3 className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">{t}</h3>
-                <p className="mt-1.5 text-[13px] leading-6 text-zinc-500 dark:text-zinc-400">{d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+              <p className="mt-5 max-w-xl mx-auto lg:mx-0 text-[16px] leading-7 text-zinc-600 dark:text-zinc-400">
+                Copy text, code, links, or files on one device and paste on another in real time. No
+                accounts, no apps to install — just a 6-character link that stays live as it
+                changes.
+              </p>
 
-      {/* --- faq ------------------------------------------------------------------ */}
-      <section id="faq" className="border-t border-zinc-200 dark:border-zinc-800">
-        <div className="mx-auto max-w-3xl px-5 py-16 sm:py-20">
-          <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Questions
-          </h2>
-          <div className="mt-8 space-y-3">
-            {[
-              [
-                'What can I share?',
-                'Text — links, code, snippets, markdown, logs, a full document — plus files up to 250 MB (50 MB with password lock): PDFs, images, videos, archives, and docs. For unlimited file sizes, use Local Drop (P2P).',
-              ],
-              ['Is it free?', 'Yes. No sign-up, no paywall, no ads. Open the link, type, done.'],
-              [
-                'Who can see my share?',
-                'Anyone who has the 6-letter link code. Codes are random, and you can add an optional password lock for end-to-end encrypted rooms.',
-              ],
-              [
-                'How long does a share last?',
-                `${TTL_LABEL.charAt(0).toUpperCase() + TTL_LABEL.slice(1)} from the last activity, then it’s automatically deleted. Use Copy or Download to keep anything you need.`,
-              ],
-              [
-                'Is there a size limit?',
-                'Text: up to 200,000 characters per share. Cloud file uploads: up to 250 MB per file (50 MB with password lock). Local Drop P2P has no file size limit.',
-              ],
-              [
-                'Does it work offline?',
-                'Your last share stays on the device even without internet. Live sync between devices needs a connection.',
-              ],
-            ].map(([q, a], i) => (
-              <div
-                key={q}
-                className="rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
-              >
-                <button
-                  type="button"
-                  aria-expanded={openFaq === i}
-                  onClick={() => setOpenFaq(openFaq === i ? -1 : i)}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
-                >
-                  <span className="text-[14px] font-medium text-zinc-900 dark:text-zinc-50">
-                    {q}
-                  </span>
-                  <svg
-                    className={`size-4 shrink-0 text-zinc-400 transition-transform ${
-                      openFaq === i ? 'rotate-180' : ''
+              {/* Feature pills */}
+              <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-2.5 text-[12px] font-medium text-zinc-600 dark:text-zinc-300">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
+                  <span className="size-1.5 rounded-full bg-violet-500" />
+                  Real-time Sync
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
+                  <span className="size-1.5 rounded-full bg-indigo-500" />
+                  250 MB File Drop
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white/70 px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900/70">
+                  <span className="size-1.5 rounded-full bg-emerald-500" />
+                  Auto-expires in {TTL_LABEL}
+                </span>
+              </div>
+            </div>
+
+            {/* Right: Interactive Quick-Launch Card */}
+            <div className="lg:col-span-5">
+              <div className="rounded-2xl border border-zinc-200/90 bg-white/90 p-5 shadow-[0_12px_40px_-15px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-900/90 dark:shadow-[0_20px_50px_-15px_rgba(0,0,0,0.7)]">
+                {/* Card Tabs */}
+                <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-950/70">
+                  <button
+                    type="button"
+                    onClick={() => setHeroTab('create')}
+                    className={`h-9 rounded-lg text-[13px] font-medium transition ${
+                      heroTab === 'create'
+                        ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-50'
+                        : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                     }`}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
                   >
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </button>
-                <p
-                  className={
-                    openFaq === i
-                      ? 'px-5 pb-4 text-[13px] leading-6 text-zinc-500 dark:text-zinc-400'
-                      : 'hidden'
-                  }
-                >
-                  {a}
-                </p>
+                    Start a Share
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHeroTab('join')}
+                    className={`h-9 rounded-lg text-[13px] font-medium transition ${
+                      heroTab === 'join'
+                        ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-50'
+                        : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                    }`}
+                  >
+                    Join with Code
+                  </button>
+                </div>
+
+                {heroTab === 'create' ? (
+                  <div className="mt-5">
+                    <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/70 p-5 text-center dark:border-zinc-700 dark:bg-zinc-950/50">
+                      <p className="text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
+                        Instant 6-character clipboard room
+                      </p>
+                      <p className="mt-1 text-[12px] text-zinc-500 dark:text-zinc-400">
+                        Paste text, code, or drop files up to 250 MB (50 MB with password lock).
+                        Syncs live across all your devices.
+                      </p>
+                      <button
+                        onClick={onCreateRoom}
+                        disabled={!enabled}
+                        className="mt-4 h-11 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[14px] font-medium hover:from-violet-500 hover:to-indigo-500 shadow-[0_8px_24px_-8px_rgb(124_58_237_/_0.6)] disabled:opacity-40 disabled:cursor-not-allowed transition"
+                      >
+                        Create Live Clipboard →
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={onSubmitJoin} className="mt-5">
+                    <label className="block text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
+                      Enter 6-character link code
+                    </label>
+                    <input
+                      value={joinCode}
+                      onChange={(e) => setJoinCode(cleanCodeInput(e.target.value))}
+                      placeholder="ABC123"
+                      inputMode="text"
+                      autoComplete="off"
+                      aria-label="Link code"
+                      className="mt-2 h-12 w-full px-4 rounded-xl bg-zinc-50 border border-zinc-300 text-center text-[18px] font-mono font-semibold tracking-[0.25em] uppercase text-zinc-900 placeholder:text-zinc-400 outline-none focus:border-violet-500 dark:bg-zinc-950 dark:border-zinc-700 dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:border-violet-400 transition"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!enabled || joinCode.length !== 6}
+                      className="mt-3 h-11 w-full rounded-xl bg-zinc-900 text-white text-[14px] font-medium hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 transition"
+                    >
+                      Join Room →
+                    </button>
+                  </form>
+                )}
+
+                <div className="mt-4 flex items-center justify-between border-t border-zinc-200/80 pt-3 text-[11px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                  <span>{enabled ? '● Ready · HTTPS encrypted' : 'Offline mode'}</span>
+                  <span>Expires in {TTL_LABEL}</span>
+                </div>
               </div>
-            ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        {/* --- how it works -------------------------------------------------------- */}
+        <section id="how" className="border-t border-zinc-200 dark:border-zinc-800">
+          <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+            <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+              How it works
+            </h2>
+            <p className="mt-2 text-[14px] text-zinc-500 dark:text-zinc-400">
+              Three steps, no account, no installs.
+            </p>
+            <div className="mt-8 grid gap-4 sm:grid-cols-3">
+              {[
+                {
+                  n: '1',
+                  t: 'Start a share',
+                  d: 'Click “Start a share” and get a 6-letter code — anything you type or paste is already saved and syncing.',
+                },
+                {
+                  n: '2',
+                  t: 'Open it anywhere',
+                  d: 'Send the link to your phone, tablet, or a friend’s browser — it opens in any device, no app download.',
+                },
+                {
+                  n: '3',
+                  t: 'Copy & paste across devices',
+                  d: 'Type on one screen, paste on another, both ways. Keep editing and watch it update live.',
+                },
+              ].map(({ n, t, d }) => (
+                <div
+                  key={n}
+                  className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                  <span className="grid size-7 place-items-center rounded-lg bg-zinc-900 text-[13px] font-bold text-white dark:bg-white dark:text-zinc-900">
+                    {n}
+                  </span>
+                  <h3 className="mt-4 text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">
+                    {t}
+                  </h3>
+                  <p className="mt-1.5 text-[13px] leading-6 text-zinc-500 dark:text-zinc-400">
+                    {d}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* --- features ------------------------------------------------------------ */}
+        <section
+          id="features"
+          className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/40"
+        >
+          <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+            <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+              Built to be out of the way
+            </h2>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                [
+                  'Phone ↔ PC, both ways',
+                  'Copy on one device, paste on the other — links, snippets, code, notes. No cable, no Bluetooth, no app.',
+                ],
+                [
+                  'Live, not just once',
+                  'Keep typing on one device and watch it update everywhere, in real time.',
+                ],
+                [
+                  'No account, no app',
+                  'Everything runs in the browser. Open the link on any phone, tablet, or PC and start pasting.',
+                ],
+                [
+                  `${TTL_LABEL} links`,
+                  `Shared content lives for ${TTL_LABEL}, then vanishes. No clutter, no cleanup.`,
+                ],
+                [
+                  'Copy, attach, or download',
+                  'Grab text to your clipboard, attach files up to 250 MB (50 MB with password lock), or use Local Drop for unlimited P2P transfers.',
+                ],
+                [
+                  'Plain text, no lock-in',
+                  'Works with code, URLs, markdown, logs, or a full document — paste it anywhere, forever.',
+                ],
+              ].map(([t, d]) => (
+                <div
+                  key={t}
+                  className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                  <h3 className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">{t}</h3>
+                  <p className="mt-1.5 text-[13px] leading-6 text-zinc-500 dark:text-zinc-400">
+                    {d}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* --- faq ------------------------------------------------------------------ */}
+        <section id="faq" className="border-t border-zinc-200 dark:border-zinc-800">
+          <div className="mx-auto max-w-3xl px-5 py-16 sm:py-20">
+            <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+              Questions
+            </h2>
+            <div className="mt-8 space-y-3">
+              {[
+                [
+                  'What is Sharefy.online?',
+                  'Sharefy.online (Sharefy) is a free online clipboard and cross-device file sharing web app — copy text, code, links, or files up to 250 MB between phone and PC using a 6-character link, or send unlimited files peer-to-peer via Local Drop.',
+                ],
+                [
+                  'What can I share?',
+                  'Text — links, code, snippets, markdown, logs, a full document — plus files up to 250 MB (50 MB with password lock): PDFs, images, videos, archives, and docs. For unlimited file sizes, use Local Drop (P2P).',
+                ],
+                ['Is it free?', 'Yes. No sign-up, no paywall, no ads. Open the link, type, done.'],
+                [
+                  'Who can see my share?',
+                  'Anyone who has the 6-letter link code. Codes are random, and you can add an optional password lock for end-to-end encrypted rooms.',
+                ],
+                [
+                  'How long does a share last?',
+                  `${TTL_LABEL.charAt(0).toUpperCase() + TTL_LABEL.slice(1)} from the last activity, then it’s automatically deleted. Use Copy or Download to keep anything you need.`,
+                ],
+                [
+                  'Is there a size limit?',
+                  'Text: up to 200,000 characters per share. Cloud file uploads: up to 250 MB per file (50 MB with password lock). Local Drop P2P has no file size limit.',
+                ],
+                [
+                  'Does it work offline?',
+                  'Your last share stays on the device even without internet. Live sync between devices needs a connection.',
+                ],
+              ].map(([q, a], i) => (
+                <div
+                  key={q}
+                  className="rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={openFaq === i}
+                    onClick={() => setOpenFaq(openFaq === i ? -1 : i)}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+                  >
+                    <span className="text-[14px] font-medium text-zinc-900 dark:text-zinc-50">
+                      {q}
+                    </span>
+                    <svg
+                      className={`size-4 shrink-0 text-zinc-400 transition-transform ${
+                        openFaq === i ? 'rotate-180' : ''
+                      }`}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+                  <p
+                    className={
+                      openFaq === i
+                        ? 'px-5 pb-4 text-[13px] leading-6 text-zinc-500 dark:text-zinc-400'
+                        : 'hidden'
+                    }
+                  >
+                    {a}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* --- footer ---------------------------------------------------------------- */}

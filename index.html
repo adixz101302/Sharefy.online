@@ -21,13 +21,41 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
+        "@type": "Organization",
+        "@id": "https://sharefy.online/#organization",
+        "name": "Sharefy.online",
+        "alternateName": ["Sharefy", "Sharefy Online"],
+        "url": "https://sharefy.online/",
+        "logo": "https://sharefy.online/favicon.png",
+        "sameAs": ["https://github.com/adixz101302/Sharefy.online"]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "@id": "https://sharefy.online/#website",
+        "name": "Sharefy.online",
+        "alternateName": ["Sharefy", "Sharefy Online"],
+        "url": "https://sharefy.online/",
+        "description": "Sharefy.online (Sharefy) is a free online clipboard and cross-device file sharing web application.",
+        "publisher": {
+          "@id": "https://sharefy.online/#organization"
+        }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "Sharefy",
+        "@id": "https://sharefy.online/#app",
+        "name": "Sharefy.online",
+        "alternateName": ["Sharefy", "Sharefy Online"],
         "url": "https://sharefy.online/",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Any",
         "browserRequirements": "Requires JavaScript",
-        "description": "Real-time cross-device online clipboard and file sharing — copy text, code, or files up to 250 MB (or unlimited P2P via Local Drop) with a 6-character link. No account required.",
+        "description": "Sharefy.online (Sharefy) is a free real-time cross-device online clipboard and file sharing web app — copy text, code, or files up to 250 MB (or unlimited P2P via Local Drop) with a 6-character link. No account required.",
         "featureList": [
           "Real-time two-way clipboard sync across devices",
           "6-character link codes with no sign-up",
@@ -36,6 +64,10 @@
           "Browser extension for Chrome, Edge, Brave, and Firefox"
         ],
         "screenshot": "https://sharefy.online/og-image.png",
+        "sameAs": ["https://github.com/adixz101302/Sharefy.online"],
+        "publisher": {
+          "@id": "https://sharefy.online/#organization"
+        },
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -48,6 +80,14 @@
         "@context": "https://schema.org",
         "@type": "FAQPage",
         "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is Sharefy.online?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sharefy.online (Sharefy) is a free online clipboard and cross-device file sharing web app. Copy text, code, links, or files up to 250 MB between phone and PC using a 6-character link, or send unlimited files peer-to-peer via Local Drop."
+            }
+          },
           {
             "@type": "Question",
             "name": "What can I share on Sharefy?",
@@ -110,7 +150,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pacifico&display=swap"
       rel="stylesheet"
       media="print"
-      onload="this.media='all'"
+      onload="this.media = 'all'"
     />
     <noscript>
       <link
@@ -129,7 +169,10 @@
         max-width: 72rem;
         margin: 0 auto;
         padding: 4rem 1.25rem;
-        font-family: system-ui, -apple-system, sans-serif;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
         color: #18181b;
       }
     </style>

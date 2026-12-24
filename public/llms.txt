@@ -1,6 +1,6 @@
-# Sharefy
+# Sharefy.online (Sharefy)
 
-> Free online clipboard and cross-device file sharing — copy text, code, links, or files up to 250 MB between phone and PC with a 6-character link, or send unlimited files P2P via WebRTC Local Drop. No sign-up required.
+> Sharefy.online (also known as Sharefy) is a free online clipboard and cross-device file sharing web app — copy text, code, links, or files up to 250 MB between phone and PC with a 6-character link, or send unlimited files P2P via WebRTC Local Drop. No sign-up required.
 
 ## Pages
 
