@@ -119,7 +119,14 @@ export default function PrivacyPage({
               6. Contact
             </h2>
             <p className="mt-1.5">
-              Questions or deletion requests? Reach out via our{' '}
+              Questions or deletion requests? Email{' '}
+              <a
+                href="mailto:support.sharefy@gmail.com"
+                className="font-medium text-violet-600 underline underline-offset-2 hover:text-violet-500 dark:text-violet-400"
+              >
+                support.sharefy@gmail.com
+              </a>{' '}
+              or reach out via our{' '}
               <a
                 href="/feedback"
                 onClick={(e) => {
