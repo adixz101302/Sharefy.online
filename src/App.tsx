@@ -23,7 +23,7 @@ const firebaseEnabled = Boolean(
   import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_DATABASE_URL,
 )
 const ROOM_TTL_HOURS = Number(import.meta.env.VITE_SHARE_TTL_HOURS) || 12
-const KOFI_URL = import.meta.env.VITE_KOFI_URL || 'https://ko-fi.com/sharefy'
+const KOFI_URL = import.meta.env.VITE_KOFI_URL || 'https://ko-fi.com/sharefysupport'
 
 // human-readable TTL that tracks whatever VITE_SHARE_TTL_HOURS is set to
 const TTL_LABEL =
