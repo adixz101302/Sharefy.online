@@ -16,6 +16,7 @@ const Feedback = lazy(() => import('./Feedback'))
 const Admin = lazy(() => import('./Admin'))
 const LocalDrop = lazy(() => import('./LocalDrop'))
 const ExtensionPage = lazy(() => import('./ExtensionPage'))
+const PrivacyPage = lazy(() => import('./PrivacyPage'))
 
 const THEME_KEY = 'mininic:theme'
 const firebaseEnabled = Boolean(
@@ -59,6 +60,7 @@ export default function App() {
     if (path === '/feedback' || pageParam === 'feedback') return 'feedback' as const
     if (path === '/localdrop' || pageParam === 'localdrop') return 'localdrop' as const
     if (path === '/extension' || pageParam === 'extension') return 'extension' as const
+    if (path === '/privacy' || pageParam === 'privacy') return 'privacy' as const
     return null
   }
   const initialPage = resolvePage()
@@ -68,14 +70,16 @@ export default function App() {
   const [feedback, setFeedback] = useState(() => initialPage === 'feedback')
   const [localDrop, setLocalDrop] = useState(() => initialPage === 'localdrop')
   const [extensionPage, setExtensionPage] = useState(() => initialPage === 'extension')
+  const [privacyPage, setPrivacyPage] = useState(() => initialPage === 'privacy')
   const [admin, setAdmin] = useState(
     () => !!ADMIN_TOKEN && !!adminParam && adminParam === ADMIN_TOKEN,
   )
 
-  const setPage = (next: 'feedback' | 'localdrop' | 'extension' | null) => {
+  const setPage = (next: 'feedback' | 'localdrop' | 'extension' | 'privacy' | null) => {
     setFeedback(next === 'feedback')
     setLocalDrop(next === 'localdrop')
     setExtensionPage(next === 'extension')
+    setPrivacyPage(next === 'privacy')
     setAdmin(false)
     const url = new URL(location.href)
     url.searchParams.delete('admin')
@@ -90,6 +94,7 @@ export default function App() {
       setFeedback(next === 'feedback')
       setLocalDrop(next === 'localdrop')
       setExtensionPage(next === 'extension')
+      setPrivacyPage(next === 'privacy')
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
@@ -97,6 +102,7 @@ export default function App() {
   const openFeedback = () => setPage('feedback')
   const openLocalDrop = () => setPage('localdrop')
   const openExtension = () => setPage('extension')
+  const openPrivacy = () => setPage('privacy')
   const closePage = () => setPage(null)
 
   const showToast = useCallback((msg: string) => {
@@ -161,6 +167,14 @@ export default function App() {
       )
       setMeta('robots', 'index, follow')
       setCanonical('https://sharefy.online/extension')
+    } else if (privacyPage) {
+      document.title = 'Privacy Policy — Sharefy'
+      setMeta(
+        'description',
+        'Sharefy Privacy Policy: no accounts, temporary auto-expiring rooms, optional client-side encryption, and peer-to-peer Local Drop.',
+      )
+      setMeta('robots', 'index, follow')
+      setCanonical('https://sharefy.online/privacy')
     } else if (feedback) {
       document.title = 'Feedback & Queries — Sharefy'
       setMeta('robots', 'index, follow')
@@ -174,7 +188,7 @@ export default function App() {
       setMeta('robots', 'index, follow')
       setCanonical('https://sharefy.online/')
     }
-  }, [roomCode, localDrop, extensionPage, feedback])
+  }, [roomCode, localDrop, extensionPage, privacyPage, feedback])
 
   return (
     <div className={dark ? 'dark' : ''}>
@@ -197,6 +211,8 @@ export default function App() {
             />
           ) : localDrop ? (
             <LocalDrop dark={dark} setDark={setDark} onBack={closePage} />
+          ) : privacyPage ? (
+            <PrivacyPage dark={dark} setDark={setDark} onBack={closePage} onOpenFeedback={openFeedback} />
           ) : feedback ? (
             <Feedback dark={dark} setDark={setDark} onBack={closePage} />
           ) : roomActive ? (
@@ -220,6 +236,7 @@ export default function App() {
               openFeedback={openFeedback}
               openLocalDrop={openLocalDrop}
               openExtension={openExtension}
+              openPrivacy={openPrivacy}
             />
           )}
         </Suspense>
@@ -246,6 +263,7 @@ function Landing({
   openFeedback,
   openLocalDrop,
   openExtension,
+  openPrivacy,
 }: {
   enabled: boolean
   onCreateRoom: () => void
@@ -255,6 +273,7 @@ function Landing({
   openFeedback: () => void
   openLocalDrop: () => void
   openExtension: () => void
+  openPrivacy: () => void
 }) {
   const [joinCode, setJoinCode] = useState('')
   const [heroTab, setHeroTab] = useState<'create' | 'join'>('create')
@@ -673,6 +692,16 @@ function Landing({
               className="text-[13px] text-zinc-500 hover:text-zinc-900 transition dark:text-zinc-400 dark:hover:text-zinc-100"
             >
               Extension
+            </a>
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                e.preventDefault()
+                openPrivacy()
+              }}
+              className="transition hover:text-zinc-900 dark:hover:text-zinc-200"
+            >
+              Privacy
             </a>
             <a
               href="/feedback"

@@ -7,4 +7,5 @@
 - [Home](https://sharefy.online/): Create or join a live 6-character clipboard room with optional password encryption and 250 MB cloud file sharing (50 MB when password-locked).
 - [Local Drop](https://sharefy.online/localdrop): Unlimited peer-to-peer file transfer over WebRTC directly between devices.
 - [Browser Extension](https://sharefy.online/extension): Chrome, Edge, Brave, and Firefox extension for instant clipboard and tab syncing.
+- [Privacy Policy](https://sharefy.online/privacy): How Sharefy handles temporary rooms, file encryption, Local Drop, and zero-account privacy.
 - [Feedback](https://sharefy.online/feedback): Submit feedback or questions about Sharefy.

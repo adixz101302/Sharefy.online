@@ -1,5 +1,7 @@
 # Sharefy
 
+**[Try Sharefy Live → https://sharefy.online](https://sharefy.online)**
+
 Your clipboard, everywhere. Sharefy is a live bridge between your devices —
 copy a link, snippet, code block, note, or a whole document on your phone and
 paste it on your PC, or the other way round. It's not just a notepad: whatever
