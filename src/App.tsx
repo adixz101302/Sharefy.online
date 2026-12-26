@@ -713,7 +713,7 @@ function Landing({
             >
               Feedback &amp; queries
             </a>
-            <span>React · Vite · Firebase · Built to be fast and quiet.</span>
+            <span>© 2026 Sharefy</span>
           </div>
         </div>
       </footer>
