@@ -184,7 +184,7 @@ export default function App() {
       document.title = 'Sharefy — Free Online Clipboard & Cross-Device File Share'
       setMeta(
         'description',
-        'Free online clipboard and file sharing between phone and PC. Copy text, code, links, or files up to 250 MB (or unlimited P2P via Local Drop) with a 6-character link. No sign-up required.',
+        'Free online clipboard & file share between phone and PC. Sync text, code, or 250 MB files with a 6-char link, or unlimited P2P via Local Drop.',
       )
       setMeta('robots', 'index, follow')
       setCanonical('https://sharefy.online/')
