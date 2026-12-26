@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Sharefy — Your Clipboard, Everywhere",
-  "version": "1.1.0",
-  "description": "Send active tab URLs, text snippets, or files (up to 4 MB) to a live 6-character Sharefy room with instant QR code, right from your toolbar.",
+  "version": "1.2.0",
+  "description": "Send active tab URLs, text snippets, or files (up to 250 MB) to a live 6-character Sharefy room right from your toolbar.",
+  "homepage_url": "https://sharefy.online/extension",
   "permissions": ["activeTab", "storage", "contextMenus"],
   "host_permissions": [
     "https://noted-4you-default-rtdb.asia-southeast1.firebasedatabase.app/*",
@@ -28,7 +29,10 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "extension@sharefy.online",
-      "strict_min_version": "109.0"
+      "strict_min_version": "109.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   }
 }

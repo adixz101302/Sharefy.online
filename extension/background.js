@@ -1,5 +1,6 @@
 const RTDB_BASE = 'https://noted-4you-default-rtdb.asia-southeast1.firebasedatabase.app'
 const TTL_MS = 12 * 60 * 60 * 1000
+const extApi = typeof browser !== 'undefined' ? browser : chrome
 
 function randomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -8,15 +9,17 @@ function randomCode() {
   return out
 }
 
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({
-    id: 'sharefy-send-selection',
-    title: 'Send selection / link to Sharefy',
-    contexts: ['selection', 'link', 'page'],
+extApi.runtime.onInstalled.addListener(() => {
+  extApi.contextMenus.removeAll(() => {
+    extApi.contextMenus.create({
+      id: 'sharefy-send-selection',
+      title: 'Send selection / link to Sharefy',
+      contexts: ['selection', 'link', 'page'],
+    })
   })
 })
 
-chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+extApi.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId !== 'sharefy-send-selection') return
   const text = info.selectionText || info.linkUrl || tab?.url || ''
   if (!text) return
@@ -35,7 +38,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     })
     if (!res.ok) return
     const url = `https://sharefy.online/?room=${code}`
-    chrome.tabs.create({ url })
+    extApi.tabs.create({ url })
   } catch {
     // ignore network failure in background
   }

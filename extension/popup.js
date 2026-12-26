@@ -92,23 +92,47 @@ async function loadRecent() {
   try {
     const data = await extApi.storage.local.get(['recent'])
     const list = Array.isArray(data.recent) ? data.recent : []
+    recentList.textContent = ''
     if (!list.length) {
-      recentList.innerHTML = '<div class="label" style="text-align:center;padding:16px;">No recent rooms yet.</div>'
+      const empty = document.createElement('div')
+      empty.className = 'label'
+      empty.style.textAlign = 'center'
+      empty.style.padding = '16px'
+      empty.textContent = 'No recent rooms yet.'
+      recentList.appendChild(empty)
       return
     }
     list.forEach((item) => {
       const row = document.createElement('div')
       row.className = 'recent-item'
-      row.innerHTML = `
-        <div class="file-name"><strong>${item.code}</strong> · ${item.label || 'Clipboard'}</div>
-        <div style="display:flex;gap:4px;">
-          <a class="mini-btn" href="https://sharefy.online/?room=${item.code}" target="_blank">Open</a>
-        </div>
-      `
+
+      const nameDiv = document.createElement('div')
+      nameDiv.className = 'file-name'
+      const strong = document.createElement('strong')
+      strong.textContent = String(item.code || '')
+      nameDiv.appendChild(strong)
+      nameDiv.appendChild(document.createTextNode(` · ${item.label || 'Clipboard'}`))
+
+      const actions = document.createElement('div')
+      actions.style.display = 'flex'
+      actions.style.gap = '4px'
+      const link = document.createElement('a')
+      link.className = 'mini-btn'
+      link.href = `https://sharefy.online/?room=${encodeURIComponent(String(item.code || ''))}`
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = 'Open'
+      actions.appendChild(link)
+
+      row.append(nameDiv, actions)
       recentList.appendChild(row)
     })
   } catch {
-    recentList.innerHTML = '<div class="label">Unable to load history.</div>'
+    recentList.textContent = ''
+    const err = document.createElement('div')
+    err.className = 'label'
+    err.textContent = 'Unable to load history.'
+    recentList.appendChild(err)
   }
 }
 
@@ -163,9 +187,13 @@ subFile.addEventListener('click', () => {
 document.getElementById('btn-grab-tab').addEventListener('click', () => {
   extApi.tabs?.query({ active: true, currentWindow: true }, (tabs) => {
     const url = tabs?.[0]?.url
-    if (url) {
+    if (url && /^https?:\/\//i.test(url)) {
       sendText.value = url
       setStatus('Active tab URL grabbed.')
+    } else if (url) {
+      setStatus('Cannot grab internal browser page URL.')
+    } else {
+      setStatus('No active tab URL found.')
     }
   })
 })
@@ -272,8 +300,12 @@ btnUploadFile.addEventListener('click', async () => {
 
 document.getElementById('btn-copy-link').addEventListener('click', async () => {
   if (!lastCreatedUrl) return
-  await navigator.clipboard.writeText(lastCreatedUrl)
-  setStatus('Link copied to clipboard!')
+  try {
+    await navigator.clipboard.writeText(lastCreatedUrl)
+    setStatus('Link copied to clipboard!')
+  } catch {
+    setStatus('Clipboard access blocked — use Open Room.')
+  }
 })
 
 document.getElementById('btn-join').addEventListener('click', async () => {
@@ -311,8 +343,17 @@ document.getElementById('btn-join').addEventListener('click', async () => {
           dl.className = 'mini-btn'
           dl.textContent = 'Download'
           dl.onclick = () => {
+            if (f.encrypted) {
+              window.open(`https://sharefy.online/?room=${encodeURIComponent(code)}`, '_blank', 'noopener,noreferrer')
+              setStatus('Password-locked file — open in web to decrypt.')
+              return
+            }
             if (f.r2Key) {
-              window.open(`https://sharefy.online/api/file/${encodeURIComponent(f.r2Key)}`, '_blank')
+              window.open(`https://sharefy.online/api/file/${encodeURIComponent(f.r2Key)}`, '_blank', 'noopener,noreferrer')
+              return
+            }
+            if (!f.data) {
+              setStatus('File data unavailable.')
               return
             }
             const bin = atob(f.data)
@@ -338,6 +379,12 @@ document.getElementById('btn-join').addEventListener('click', async () => {
 
 document.getElementById('btn-copy-fetched').addEventListener('click', async () => {
   if (!joinPreview.value) return
-  await navigator.clipboard.writeText(joinPreview.value)
-  setStatus('Copied text!')
+  try {
+    await navigator.clipboard.writeText(joinPreview.value)
+    setStatus('Copied text!')
+  } catch {
+    joinPreview.select()
+    document.execCommand('copy')
+    setStatus('Copied text!')
+  }
 })
