@@ -23,6 +23,7 @@ const firebaseEnabled = Boolean(
   import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_DATABASE_URL,
 )
 const ROOM_TTL_HOURS = Number(import.meta.env.VITE_SHARE_TTL_HOURS) || 12
+const KOFI_URL = import.meta.env.VITE_KOFI_URL || 'https://ko-fi.com/sharefy'
 
 // human-readable TTL that tracks whatever VITE_SHARE_TTL_HOURS is set to
 const TTL_LABEL =
@@ -712,6 +713,14 @@ function Landing({
               className="transition hover:text-zinc-900 dark:hover:text-zinc-200"
             >
               Feedback &amp; queries
+            </a>
+            <a
+              href={KOFI_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[12px] font-medium text-amber-700 hover:bg-amber-500/20 transition dark:text-amber-300"
+            >
+              ☕ Support on Ko-fi
             </a>
             <span>© 2026 Sharefy</span>
           </div>

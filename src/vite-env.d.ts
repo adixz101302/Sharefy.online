@@ -11,4 +11,5 @@ interface ImportMetaEnv {
   readonly VITE_SHARE_TTL_HOURS?: string
   readonly VITE_ADMIN_TOKEN?: string
   readonly VITE_RECAPTCHA_SITE_KEY?: string
+  readonly VITE_KOFI_URL?: string
 }

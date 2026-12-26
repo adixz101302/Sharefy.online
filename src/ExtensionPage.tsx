@@ -61,7 +61,7 @@ export default function ExtensionPage({
                 fetch a 6-character Sharefy room right from the popup — zero accounts required.
               </p>
 
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className="mt-6 flex flex-wrap items-center gap-3">
                 <a
                   href="/sharefy-extension.zip"
                   download="sharefy-extension.zip"
@@ -69,6 +69,9 @@ export default function ExtensionPage({
                 >
                   ↓ Download Extension (.zip)
                 </a>
+                <span className="inline-flex h-11 items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-[13px] font-medium text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
+                  Chrome Web Store · Coming Soon
+                </span>
                 <button
                   onClick={onBack}
                   className="inline-flex h-11 items-center rounded-xl border border-zinc-300 px-5 text-[14px] font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 transition"
@@ -132,9 +135,14 @@ export default function ExtensionPage({
           </h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-              <h3 className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">
-                Chrome / Edge / Brave
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">
+                  Chrome / Edge / Brave
+                </h3>
+                <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                  Web Store Coming Soon
+                </span>
+              </div>
               <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-[13px] text-zinc-600 dark:text-zinc-400">
                 <li>Download and unzip <code>sharefy-extension.zip</code>.</li>
                 <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>).</li>
