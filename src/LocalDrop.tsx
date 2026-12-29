@@ -1,5 +1,5 @@
 import { Dispatch, FormEvent, SetStateAction, useEffect, useRef, useState } from 'react'
-import { get, onChildAdded, onValue, push, ref, remove, set } from 'firebase/database'
+import { get, onChildAdded, onDisconnect, onValue, push, ref, remove, set } from 'firebase/database'
 import { db } from './firebase'
 
 const ICE_SERVERS: RTCIceServer[] = [
@@ -157,6 +157,9 @@ export default function LocalDrop({
 
       const offer = await pc.createOffer()
       await pc.setLocalDescription(offer)
+      const activeRef = ref(db, `localdrop/${roomCode}/active`)
+      await set(activeRef, true)
+      void onDisconnect(activeRef).set(false)
       await set(ref(db, `localdrop/${roomCode}/offer`), {
         type: offer.type,
         sdp: offer.sdp,
@@ -206,19 +209,38 @@ export default function LocalDrop({
     setCode(target)
 
     try {
-      const offerSnap = await get(ref(db, `localdrop/${target}/offer`))
-      if (!offerSnap.exists()) {
+      const roomSnap = await get(ref(db, `localdrop/${target}`))
+      const roomVal = roomSnap.val() as {
+        active?: boolean
+        offer?: { type: RTCSdpType; sdp: string; createdAt?: number }
+      } | null
+      const expired =
+        roomVal?.offer?.createdAt && Date.now() - roomVal.offer.createdAt > 15 * 60 * 1000
+      if (!roomSnap.exists() || !roomVal?.offer || roomVal.active === false || expired) {
         setStatus('error')
-        setError(`No active Local Drop found for code ${target}.`)
+        setError(`Room ${target} does not exist or has expired.`)
         return
       }
 
       const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS })
       pcRef.current = pc
-      pc.ondatachannel = (ev) => wireDataChannel(ev.channel)
+      const connectTimer = setTimeout(() => {
+        if (dcRef.current?.readyState !== 'open') {
+          pc.close()
+          setStatus('error')
+          setError(`Could not reach sender for ${target} — make sure the sender tab is still open.`)
+        }
+      }, 15000)
+      unsubRefs.current.push(() => clearTimeout(connectTimer))
+
+      pc.ondatachannel = (ev) => {
+        clearTimeout(connectTimer)
+        wireDataChannel(ev.channel)
+      }
 
       pc.onconnectionstatechange = () => {
         if (pc.connectionState === 'failed') {
+          clearTimeout(connectTimer)
           setStatus('error')
           setError('Peer-to-peer connection failed. Try again or check network/firewall.')
         }
@@ -230,7 +252,7 @@ export default function LocalDrop({
         }
       }
 
-      await pc.setRemoteDescription(new RTCSessionDescription(offerSnap.val()))
+      await pc.setRemoteDescription(new RTCSessionDescription(roomVal.offer))
       const answer = await pc.createAnswer()
       await pc.setLocalDescription(answer)
       await set(ref(db, `localdrop/${target}/answer`), {
@@ -321,7 +343,7 @@ export default function LocalDrop({
             Local Drop
           </h1>
           <p className="mt-2 text-[14px] text-zinc-500 dark:text-zinc-400">
-            Beam files of any size directly between devices. No 4 MB limit — data never touches the server.
+            Beam files of any size directly between devices. No 250 MB limit — data never touches the server.
           </p>
         </div>
 
