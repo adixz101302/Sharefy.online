@@ -216,7 +216,7 @@ export default function LocalDrop({
       } | null
       const expired =
         roomVal?.offer?.createdAt && Date.now() - roomVal.offer.createdAt > 15 * 60 * 1000
-      if (!roomSnap.exists() || !roomVal?.offer || roomVal.active === false || expired) {
+      if (!roomSnap.exists() || !roomVal?.offer || roomVal.active !== true || expired) {
         setStatus('error')
         setError(`Room ${target} does not exist or has expired.`)
         return
