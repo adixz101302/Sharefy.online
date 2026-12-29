@@ -9,8 +9,10 @@ import {
   useRef,
   useState,
 } from 'react'
+import { Capacitor } from '@capacitor/core'
 import type { PendingRoomAction } from './RoomWorkspace'
 
+const NativeAppShell = lazy(() => import('./NativeAppShell'))
 const RoomWorkspace = lazy(() => import('./RoomWorkspace'))
 const Feedback = lazy(() => import('./Feedback'))
 const Admin = lazy(() => import('./Admin'))
@@ -201,7 +203,21 @@ export default function App() {
             </div>
           }
         >
-          {admin ? (
+          {typeof window !== 'undefined' && Capacitor.isNativePlatform() ? (
+            <NativeAppShell
+              dark={dark}
+              setDark={setDark}
+              enabled={firebaseEnabled}
+              roomActive={roomActive}
+              pendingAction={pendingAction}
+              clearPendingAction={clearPendingAction}
+              onRoomCodeChange={setRoomCode}
+              onCreateRoom={startRoom}
+              onJoinRoom={joinRoom}
+              onExitRoom={exitRoom}
+              showToast={showToast}
+            />
+          ) : admin ? (
             <Admin dark={dark} setDark={setDark} onBack={closePage} />
           ) : extensionPage ? (
             <ExtensionPage
