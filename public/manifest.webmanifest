@@ -1,0 +1,24 @@
+{
+  "name": "Sharefy — Your Clipboard, Everywhere",
+  "short_name": "Sharefy",
+  "description": "Free online clipboard & cross-device file share. Sync text, code, or 250 MB files with a 6-char link, or unlimited P2P via Local Drop.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
