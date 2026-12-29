@@ -63,21 +63,23 @@ export default function ExtensionPage({
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <a
-                  href="/sharefy-extension.zip"
-                  download="sharefy-extension.zip"
+                  href="https://addons.mozilla.org/en-US/firefox/addon/sharefy-your-online-clipboard/"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-5 text-[14px] font-medium text-white shadow-[0_8px_24px_-8px_rgb(124_58_237_/_0.6)] hover:from-violet-500 hover:to-indigo-500 transition"
                 >
-                  ↓ Download Extension (.zip)
+                  Install for Firefox ↗
+                </a>
+                <a
+                  href="/sharefy-extension.zip"
+                  download="sharefy-extension.zip"
+                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-zinc-300 px-5 text-[14px] font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 transition"
+                >
+                  ↓ Download .zip (Chrome/Edge)
                 </a>
                 <span className="inline-flex h-11 items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 text-[13px] font-medium text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
                   Chrome Web Store · Coming Soon
                 </span>
-                <button
-                  onClick={onBack}
-                  className="inline-flex h-11 items-center rounded-xl border border-zinc-300 px-5 text-[14px] font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 transition"
-                >
-                  Open Web App
-                </button>
               </div>
               <p className="mt-3 text-[12px] text-zinc-500 dark:text-zinc-400">
                 Works on Chrome, Edge, Brave, and Firefox (Manifest V3).
@@ -151,15 +153,32 @@ export default function ExtensionPage({
               </ol>
             </div>
             <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-              <h3 className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">
-                Firefox
-              </h3>
-              <ol className="mt-3 list-decimal space-y-1.5 pl-4 text-[13px] text-zinc-600 dark:text-zinc-400">
-                <li>Download and unzip <code>sharefy-extension.zip</code>.</li>
-                <li>Open <code>about:debugging#/runtime/this-firefox</code>.</li>
-                <li>Click <strong>Load Temporary Add-on…</strong></li>
-                <li>Select <code>manifest.json</code> inside the unzipped folder.</li>
-              </ol>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">
+                  Firefox
+                </h3>
+                <a
+                  href="https://addons.mozilla.org/en-US/firefox/addon/sharefy-your-online-clipboard/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300 transition"
+                >
+                  Live on Add-ons ↗
+                </a>
+              </div>
+              <p className="mt-3 text-[13px] leading-6 text-zinc-600 dark:text-zinc-400">
+                Install directly in one click from{' '}
+                <a
+                  href="https://addons.mozilla.org/en-US/firefox/addon/sharefy-your-online-clipboard/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-violet-600 underline underline-offset-2 hover:text-violet-500 dark:text-violet-400"
+                >
+                  Firefox Add-ons
+                </a>
+                , or load manually from <code>sharefy-extension.zip</code> via{' '}
+                <code>about:debugging</code>.
+              </p>
             </div>
           </div>
         </section>

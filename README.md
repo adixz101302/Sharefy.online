@@ -1,6 +1,6 @@
 # Sharefy
 
-**[Try Sharefy Live → https://sharefy.online](https://sharefy.online)**
+**[Try Sharefy Live → https://sharefy.online](https://sharefy.online)** · **[Firefox Extension](https://addons.mozilla.org/en-US/firefox/addon/sharefy-your-online-clipboard/)**
 
 Your clipboard, everywhere. Sharefy is a live bridge between your devices —
 copy a link, snippet, code block, note, or a whole document on your phone and
