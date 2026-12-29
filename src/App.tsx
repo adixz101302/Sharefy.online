@@ -344,6 +344,16 @@ function Landing({
             </a>
           </div>
           <div className="flex items-center gap-2">
+            <a
+              href="/localdrop"
+              onClick={(e) => {
+                e.preventDefault()
+                openLocalDrop()
+              }}
+              className="sm:hidden inline-flex h-8 items-center rounded-lg border border-violet-500/30 bg-violet-500/10 px-2.5 text-[12px] font-medium text-violet-600 dark:text-violet-300"
+            >
+              Local Drop
+            </a>
             <button
               onClick={() => setDark((d) => !d)}
               aria-label="Toggle theme"
@@ -483,6 +493,18 @@ function Landing({
                 <div className="mt-4 flex items-center justify-between border-t border-zinc-200/80 pt-3 text-[11px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
                   <span>{enabled ? '● Ready · HTTPS encrypted' : 'Offline mode'}</span>
                   <span>Expires in {TTL_LABEL}</span>
+                </div>
+                <div className="mt-2.5 text-center">
+                  <a
+                    href="/localdrop"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      openLocalDrop()
+                    }}
+                    className="text-[12px] font-medium text-violet-600 hover:text-violet-500 dark:text-violet-400 dark:hover:text-violet-300 transition"
+                  >
+                    Need 250 MB+ or direct P2P? Try Local Drop →
+                  </a>
                 </div>
               </div>
             </div>
