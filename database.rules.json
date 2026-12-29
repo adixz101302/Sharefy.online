@@ -49,6 +49,12 @@
           ".validate": "!newData.exists() || newData.isNumber()"
         }
       }
+    },
+    "localdrop": {
+      ".read": true,
+      "$roomId": {
+        ".write": "(auth != null && auth.token.email_verified == true && auth.token.email == 'support.sharefy@gmail.com') || newData.exists()"
+      }
     }
   }
 }
