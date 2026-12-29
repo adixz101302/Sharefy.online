@@ -37,15 +37,32 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
 
+    const origin = request.headers.get('origin')
+    const allowedOrigin =
+      !origin ||
+      origin === 'https://sharefy.online' ||
+      origin === 'https://www.sharefy.online' ||
+      origin === 'https://localhost' ||
+      origin === 'http://localhost' ||
+      origin === 'capacitor://localhost' ||
+      origin.startsWith('chrome-extension://') ||
+      origin.startsWith('moz-extension://')
+    const corsHeaders: Record<string, string> =
+      origin && allowedOrigin
+        ? {
+            'Access-Control-Allow-Origin': origin,
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type',
+          }
+        : {}
+
+    if (url.pathname.startsWith('/api/') && request.method === 'OPTIONS') {
+      if (!allowedOrigin) return new Response('Forbidden origin', { status: 403 })
+      return new Response(null, { status: 204, headers: corsHeaders })
+    }
+
     // POST /api/upload
     if (url.pathname === '/api/upload' && request.method === 'POST') {
-      const origin = request.headers.get('origin')
-      const allowedOrigin =
-        !origin ||
-        origin === 'https://sharefy.online' ||
-        origin === 'https://www.sharefy.online' ||
-        origin.startsWith('chrome-extension://') ||
-        origin.startsWith('moz-extension://')
       if (!allowedOrigin) {
         return Response.json({ error: 'Forbidden origin' }, { status: 403 })
       }
@@ -105,7 +122,10 @@ export default {
         },
       })
 
-      return Response.json({ id, name: rawName, encrypted: encrypted === '1' })
+      return Response.json(
+        { id, name: rawName, encrypted: encrypted === '1' },
+        { headers: corsHeaders },
+      )
     }
 
     // GET /api/file/:id
@@ -124,7 +144,7 @@ export default {
         return new Response('File expired', { status: 410 })
       }
 
-      const headers = new Headers()
+      const headers = new Headers(corsHeaders)
       headers.set('Content-Type', obj.httpMetadata?.contentType || 'application/octet-stream')
       if (obj.httpMetadata?.contentDisposition) {
         headers.set('Content-Disposition', obj.httpMetadata.contentDisposition)

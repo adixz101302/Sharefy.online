@@ -127,8 +127,14 @@ export default function RoomWorkspace({
     showToast('Cleared')
   }
 
+  const shareOrigin =
+    typeof window !== 'undefined' &&
+    (location.protocol === 'capacitor:' || (location.hostname === 'localhost' && !import.meta.env.DEV))
+      ? 'https://sharefy.online'
+      : location.origin
+
   const copyRoomLink = async () => {
-    const url = `${location.origin}/?room=${room.code}`
+    const url = `${shareOrigin}/?room=${room.code}`
     try {
       await navigator.clipboard.writeText(url)
       showToast('Link copied — open it on any device')
@@ -178,7 +184,7 @@ export default function RoomWorkspace({
     try {
       let bytes: Uint8Array | ArrayBuffer
       if (f.r2Key) {
-        const res = await fetch(`/api/file/${encodeURIComponent(f.r2Key)}`)
+        const res = await fetch(`${shareOrigin === location.origin ? '' : shareOrigin}/api/file/${encodeURIComponent(f.r2Key)}`)
         if (!res.ok) {
           showToast(res.status === 410 ? 'File expired' : 'Download failed')
           return

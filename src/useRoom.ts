@@ -235,7 +235,12 @@ export function useRoom(onSnapshot: OnSnapshot): Room {
         name: file.name.slice(0, 200),
         encrypted: cleanPass ? '1' : '0',
       })
-      const res = await fetch(`/api/upload?${qs.toString()}`, {
+      const apiBase =
+        typeof window !== 'undefined' &&
+        (location.protocol === 'capacitor:' || (location.hostname === 'localhost' && !import.meta.env.DEV))
+          ? 'https://sharefy.online'
+          : ''
+      const res = await fetch(`${apiBase}/api/upload?${qs.toString()}`, {
         method: 'POST',
         headers: { 'Content-Type': contentType },
         body,
