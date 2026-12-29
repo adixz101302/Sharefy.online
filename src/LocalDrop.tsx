@@ -36,11 +36,14 @@ export default function LocalDrop({
   dark,
   setDark,
   onBack,
+  embedded = false,
 }: {
   dark: boolean
   setDark: Dispatch<SetStateAction<boolean>>
   onBack: () => void
+  embedded?: boolean
 }) {
+  const [copiedPin, setCopiedPin] = useState(false)
   const [mode, setMode] = useState<'send' | 'receive'>('send')
   const [code, setCode] = useState('')
   const [joinCode, setJoinCode] = useState('')
@@ -304,34 +307,36 @@ export default function LocalDrop({
   }
 
   return (
-    <div className="min-h-dvh bg-zinc-100 dark:bg-zinc-950 transition-colors">
-      <nav className="sticky top-0 z-40 border-b border-zinc-200/70 bg-zinc-100/80 backdrop-blur-md dark:border-zinc-800/70 dark:bg-zinc-950/80">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5">
-          <button
-            onClick={onBack}
-            className="sharefy-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
-          >
-            Sharefy
-          </button>
-          <div className="flex items-center gap-3">
+    <div className={embedded ? '' : 'min-h-dvh bg-zinc-100 dark:bg-zinc-950 transition-colors'}>
+      {!embedded && (
+        <nav className="sticky top-0 z-40 border-b border-zinc-200/70 bg-zinc-100/80 backdrop-blur-md dark:border-zinc-800/70 dark:bg-zinc-950/80">
+          <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5">
             <button
               onClick={onBack}
-              className="text-[13px] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition"
+              className="sharefy-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
             >
-              ← Back to Sharefy
+              Sharefy
             </button>
-            <button
-              onClick={() => setDark((d) => !d)}
-              aria-label="Toggle theme"
-              className="size-8 grid place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition"
-            >
-              {dark ? '☀' : '☾'}
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={onBack}
+                className="text-[13px] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition"
+              >
+                ← Back to Sharefy
+              </button>
+              <button
+                onClick={() => setDark((d) => !d)}
+                aria-label="Toggle theme"
+                className="size-8 grid place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition"
+              >
+                {dark ? '☀' : '☾'}
+              </button>
+            </div>
           </div>
-        </div>
-      </nav>
+        </nav>
+      )}
 
-      <main className="mx-auto max-w-2xl px-5 py-12">
+      <main className={embedded ? 'mx-auto max-w-md px-4 py-5' : 'mx-auto max-w-2xl px-5 py-12'}>
         <div className="text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-[12px] font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
             <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -402,6 +407,30 @@ export default function LocalDrop({
                     </p>
                     <div className="mt-2 font-mono text-3xl font-bold tracking-[0.25em] text-zinc-900 dark:text-zinc-50">
                       {code}
+                    </div>
+                    <div className="mt-3 flex items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(code).then(() => {
+                            setCopiedPin(true)
+                            setTimeout(() => setCopiedPin(false), 1800)
+                          }).catch(() => {})
+                        }}
+                        className="h-8 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-[12px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 transition"
+                      >
+                        {copiedPin ? '✓ Copied PIN' : 'Copy PIN'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          cleanup()
+                          setStatus('idle')
+                        }}
+                        className="h-8 rounded-lg px-3 text-[12px] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition"
+                      >
+                        Cancel
+                      </button>
                     </div>
                     <p className="mt-3 text-[12px] text-violet-600 dark:text-violet-400">
                       {status === 'waiting' ? 'Waiting for peer to connect…' : 'Connecting peer-to-peer…'}

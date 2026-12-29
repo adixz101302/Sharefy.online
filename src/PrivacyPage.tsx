@@ -5,49 +5,53 @@ export default function PrivacyPage({
     setDark,
     onBack,
     onOpenFeedback,
+    embedded = false,
 }: {
     dark: boolean
     setDark: Dispatch<SetStateAction<boolean>>
     onBack: () => void
     onOpenFeedback: () => void
+    embedded?: boolean
 }) {
     return (
-        <div className="min-h-dvh bg-zinc-100 dark:bg-zinc-950 transition-colors">
-            <nav className="sticky top-0 z-40 border-b border-zinc-200/70 bg-zinc-100/80 backdrop-blur-md dark:border-zinc-800/70 dark:bg-zinc-950/80">
-                <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
-                    <a
-                        href="/"
-                        onClick={(e) => {
-                            e.preventDefault()
-                            onBack()
-                        }}
-                        className="sharefy-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
-                    >
-                        Sharefy
-                    </a>
-                    <div className="flex items-center gap-4">
+        <div className={embedded ? '' : 'min-h-dvh bg-zinc-100 dark:bg-zinc-950 transition-colors'}>
+            {!embedded && (
+                <nav className="sticky top-0 z-40 border-b border-zinc-200/70 bg-zinc-100/80 backdrop-blur-md dark:border-zinc-800/70 dark:bg-zinc-950/80">
+                    <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
                         <a
                             href="/"
                             onClick={(e) => {
                                 e.preventDefault()
                                 onBack()
                             }}
-                            className="text-[13px] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition"
+                            className="sharefy-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
                         >
-                            ← Back to Sharefy
+                            Sharefy
                         </a>
-                        <button
-                            onClick={() => setDark((d) => !d)}
-                            aria-label="Toggle theme"
-                            className="size-8 grid place-items-center rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition"
-                        >
-                            {dark ? '☀' : '☾'}
-                        </button>
+                        <div className="flex items-center gap-4">
+                            <a
+                                href="/"
+                                onClick={(e) => {
+                                    e.preventDefault()
+                                    onBack()
+                                }}
+                                className="text-[13px] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition"
+                            >
+                                ← Back to Sharefy
+                            </a>
+                            <button
+                                onClick={() => setDark((d) => !d)}
+                                aria-label="Toggle theme"
+                                className="size-8 grid place-items-center rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition"
+                            >
+                                {dark ? '☀' : '☾'}
+                            </button>
+                        </div>
                     </div>
-                </div>
-            </nav>
+                </nav>
+            )}
 
-            <main className="mx-auto max-w-3xl px-5 py-14 sm:py-20">
+            <main className={embedded ? 'mx-auto max-w-2xl px-4 py-6' : 'mx-auto max-w-3xl px-5 py-14 sm:py-20'}>
                 <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-4xl">
                     Privacy Policy
                 </h1>

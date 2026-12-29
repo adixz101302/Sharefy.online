@@ -31,6 +31,7 @@ export default function RoomWorkspace({
   clearPendingAction,
   onRoomCodeChange,
   onExit,
+  embedded = false,
 }: {
   dark: boolean
   setDark: Dispatch<SetStateAction<boolean>>
@@ -40,6 +41,7 @@ export default function RoomWorkspace({
   clearPendingAction: () => void
   onRoomCodeChange: (code: string | null) => void
   onExit: () => void
+  embedded?: boolean
 }) {
   const [text, setText] = useState(() => localStorage.getItem(NOTE_KEY) ?? '')
   const taRef = useRef<HTMLTextAreaElement | null>(null)
@@ -135,6 +137,14 @@ export default function RoomWorkspace({
 
   const copyRoomLink = async () => {
     const url = `${shareOrigin}/?room=${room.code}`
+    if (embedded && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: `Sharefy Room ${room.code}`, url })
+        return
+      } catch {
+        // user cancelled share sheet or unsupported — fall back to clipboard
+      }
+    }
     try {
       await navigator.clipboard.writeText(url)
       showToast('Link copied — open it on any device')
@@ -233,7 +243,7 @@ export default function RoomWorkspace({
 
   if (!room.code) {
     return (
-      <div className="min-h-dvh grid place-items-center px-4 text-center">
+      <div className={embedded ? 'grid min-h-[55vh] place-items-center px-4 text-center' : 'min-h-dvh grid place-items-center px-4 text-center'}>
         <div className="space-y-3">
           <p className="text-[14px] text-zinc-600 dark:text-zinc-300">
             {room.error || 'Connecting to room…'}
@@ -252,8 +262,8 @@ export default function RoomWorkspace({
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-      <div className="w-full max-w-2xl">
+    <div className={embedded ? 'px-3 py-4' : 'flex min-h-dvh flex-col items-center justify-center px-4 py-10'}>
+      <div className="mx-auto w-full max-w-2xl">
         <div
           className="relative rounded-2xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-12px_rgba(0,0,0,0.12)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_16px_40px_-16px_rgba(0,0,0,0.7)]"
           onDragOver={(e) => {
@@ -316,13 +326,15 @@ export default function RoomWorkspace({
                   room.peers > 0 &&
                   ` · ${room.peers} other${room.peers > 1 ? 's' : ''}`}
               </span>
-              <button
-                onClick={() => setDark((d) => !d)}
-                aria-label="Toggle theme"
-                className="size-8 grid place-items-center rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition"
-              >
-                {dark ? '☀' : '☾'}
-              </button>
+              {!embedded && (
+                <button
+                  onClick={() => setDark((d) => !d)}
+                  aria-label="Toggle theme"
+                  className="size-8 grid place-items-center rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition"
+                >
+                  {dark ? '☀' : '☾'}
+                </button>
+              )}
             </div>
           </header>
 
@@ -376,11 +388,11 @@ export default function RoomWorkspace({
             </ul>
           )}
 
-          <footer className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-t border-zinc-200 dark:border-zinc-800">
+          <footer className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 border-t border-zinc-200 dark:border-zinc-800">
             <p className="text-[12px] text-zinc-500 dark:text-zinc-400 tabular-nums">
-              {words.toLocaleString()} words · {text.length.toLocaleString()} characters
+              {words.toLocaleString()} words · {text.length.toLocaleString()} chars
             </p>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -397,20 +409,20 @@ export default function RoomWorkspace({
                 onChange={(e) => setFilePassword(e.target.value)}
                 placeholder="Lock password (opt)"
                 aria-label="Optional file password"
-                className="h-8 w-36 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-[12px] text-zinc-800 placeholder:text-zinc-400 outline-none focus:border-violet-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
+                className="h-8 w-32 sm:w-36 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-[12px] text-zinc-800 placeholder:text-zinc-400 outline-none focus:border-violet-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
               />
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
                 className={`${ghost} disabled:opacity-50`}
               >
-                {uploading ? 'Attaching…' : 'Attach file'}
+                {uploading ? 'Attaching…' : 'Attach'}
               </button>
               <button onClick={copy} className={ghost}>
                 Copy
               </button>
               <button onClick={download} className={ghost}>
-                Download
+                Save
               </button>
               <button
                 onClick={clear}
@@ -427,12 +439,14 @@ export default function RoomWorkspace({
               >
                 Leave
               </button>
-              <button
-                onClick={openFeedback}
-                className={`${ghost} text-violet-600 hover:text-violet-700 dark:text-violet-400 dark:hover:text-violet-300`}
-              >
-                Feedback
-              </button>
+              {!embedded && (
+                <button
+                  onClick={openFeedback}
+                  className={`${ghost} text-violet-600 hover:text-violet-700 dark:text-violet-400 dark:hover:text-violet-300`}
+                >
+                  Feedback
+                </button>
+              )}
             </div>
           </footer>
         </div>

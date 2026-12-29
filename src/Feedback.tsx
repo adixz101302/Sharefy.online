@@ -10,10 +10,12 @@ export default function Feedback({
   dark,
   setDark,
   onBack,
+  embedded = false,
 }: {
   dark: boolean
   setDark: Dispatch<SetStateAction<boolean>>
   onBack: () => void
+  embedded?: boolean
 }) {
   const [topic, setTopic] = useState(TOPICS[0])
   const [name, setName] = useState('')
@@ -50,24 +52,26 @@ export default function Feedback({
 
   return (
     <div className={dark ? 'dark' : ''}>
-      <div className="min-h-dvh bg-zinc-100 dark:bg-zinc-950 transition-colors">
-        <nav className="sticky top-0 z-40 border-b border-zinc-200/70 bg-zinc-100/80 backdrop-blur-md dark:border-zinc-800/70 dark:bg-zinc-950/80">
-          <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-5">
-            <button
-              onClick={onBack}
-              className="sharefy-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
-            >
-              Sharefy
-            </button>
-            <button
-              onClick={() => setDark((d) => !d)}
-              aria-label="Toggle theme"
-              className="size-8 grid place-items-center rounded-lg text-zinc-400 hover:bg-zinc-200/60 hover:text-zinc-900 transition dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-            >
-              <FeedbackThemeIcon dark={dark} />
-            </button>
-          </div>
-        </nav>
+      <div className={embedded ? '' : 'min-h-dvh bg-zinc-100 dark:bg-zinc-950 transition-colors'}>
+        {!embedded && (
+          <nav className="sticky top-0 z-40 border-b border-zinc-200/70 bg-zinc-100/80 backdrop-blur-md dark:border-zinc-800/70 dark:bg-zinc-950/80">
+            <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-5">
+              <button
+                onClick={onBack}
+                className="sharefy-word text-[22px] leading-none font-bold text-violet-600 dark:text-violet-400"
+              >
+                Sharefy
+              </button>
+              <button
+                onClick={() => setDark((d) => !d)}
+                aria-label="Toggle theme"
+                className="size-8 grid place-items-center rounded-lg text-zinc-400 hover:bg-zinc-200/60 hover:text-zinc-900 transition dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              >
+                <FeedbackThemeIcon dark={dark} />
+              </button>
+            </div>
+          </nav>
+        )}
 
         <section className="mx-auto max-w-3xl px-5 py-14 sm:py-20">
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
