@@ -7,8 +7,9 @@ const ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun1.l.google.com:19302' },
 ]
 
-const CHUNK_SIZE = 32 * 1024 // 32 KB chunks for smooth P2P transfer
-const BUFFER_LIMIT = 512 * 1024
+const CHUNK_SIZE = 64 * 1024 // 64 KB WebRTC SCTP chunks
+const READ_BATCH = 1024 * 1024 // Read 1 MB from disk per async I/O call
+const BUFFER_LIMIT = 4 * 1024 * 1024 // 4 MB SCTP send buffer high-water mark
 
 function randomCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -64,8 +65,29 @@ export default function LocalDrop({
   const incomingMeta = useRef<{ name: string; size: number; mime: string } | null>(null)
   const incomingChunks = useRef<Uint8Array[]>([])
   const incomingBytes = useRef(0)
+  const lastRecvPct = useRef(-1)
+  const hostCodeRef = useRef<string | null>(null)
+
+  const resetSessionState = () => {
+    setSentFiles([])
+    setReceivedFiles((prev) => {
+      prev.forEach((f) => URL.revokeObjectURL(f.url))
+      return []
+    })
+    setMessages([])
+    setMsgInput('')
+    setProgress(null)
+    incomingMeta.current = null
+    incomingChunks.current = []
+    incomingBytes.current = 0
+    lastRecvPct.current = -1
+  }
 
   const cleanup = () => {
+    if (hostCodeRef.current && db) {
+      void set(ref(db, `localdrop/${hostCodeRef.current}/active`), false).catch(() => {})
+      hostCodeRef.current = null
+    }
     unsubRefs.current.forEach((u) => u())
     unsubRefs.current = []
     dcRef.current?.close()
@@ -95,6 +117,7 @@ export default function LocalDrop({
             incomingMeta.current = { name: msg.name, size: msg.size, mime: msg.mime }
             incomingChunks.current = []
             incomingBytes.current = 0
+            lastRecvPct.current = 0
             setProgress({ name: msg.name, pct: 0 })
           } else if (msg.type === 'file-end' && incomingMeta.current) {
             const meta = incomingMeta.current
@@ -108,6 +131,7 @@ export default function LocalDrop({
             ])
             incomingMeta.current = null
             incomingChunks.current = []
+            lastRecvPct.current = -1
             setProgress(null)
           } else if (msg.type === 'chat') {
             setMessages((prev) => [...prev, { from: 'peer', text: msg.text }])
@@ -119,8 +143,13 @@ export default function LocalDrop({
         const chunk = new Uint8Array(ev.data)
         incomingChunks.current.push(chunk)
         incomingBytes.current += chunk.byteLength
-        const pct = Math.min(100, Math.round((incomingBytes.current / incomingMeta.current.size) * 100))
-        setProgress({ name: incomingMeta.current.name, pct })
+        const pct = incomingMeta.current.size
+          ? Math.min(100, Math.round((incomingBytes.current / incomingMeta.current.size) * 100))
+          : 100
+        if (pct !== lastRecvPct.current) {
+          lastRecvPct.current = pct
+          setProgress({ name: incomingMeta.current.name, pct })
+        }
       }
     }
   }
@@ -131,9 +160,11 @@ export default function LocalDrop({
       return
     }
     cleanup()
+    resetSessionState()
     setError(null)
     setStatus('waiting')
     const roomCode = randomCode()
+    hostCodeRef.current = roomCode
     setCode(roomCode)
 
     try {
@@ -207,6 +238,7 @@ export default function LocalDrop({
     if (target.length !== 6) return
 
     cleanup()
+    resetSessionState()
     setError(null)
     setStatus('connecting')
     setCode(target)
@@ -272,24 +304,55 @@ export default function LocalDrop({
     }
   }
 
+  const waitForBufferDrain = (dc: RTCDataChannel) =>
+    new Promise<void>((resolve) => {
+      if (dc.bufferedAmount <= BUFFER_LIMIT / 2 || dc.readyState !== 'open') {
+        resolve()
+        return
+      }
+      let settled = false
+      const done = () => {
+        if (settled) return
+        settled = true
+        dc.onbufferedamountlow = null
+        clearTimeout(timer)
+        resolve()
+      }
+      dc.bufferedAmountLowThreshold = BUFFER_LIMIT / 4
+      dc.onbufferedamountlow = done
+      const timer = setTimeout(done, 50)
+    })
+
   const sendFile = async (file: File) => {
     const dc = dcRef.current
     if (!dc || dc.readyState !== 'open') return
 
     dc.send(JSON.stringify({ type: 'file-meta', name: file.name, size: file.size, mime: file.type }))
     let offset = 0
+    let lastPct = 0
+    setProgress({ name: file.name, pct: 0 })
+
     while (offset < file.size) {
-      if (dc.bufferedAmount > BUFFER_LIMIT) {
-        await new Promise<void>((resolve) => {
-          dc.bufferedAmountLowThreshold = BUFFER_LIMIT / 2
-          dc.onbufferedamountlow = () => resolve()
-        })
+      const batchEnd = Math.min(file.size, offset + READ_BATCH)
+      const batchBuf = await file.slice(offset, batchEnd).arrayBuffer()
+      let pos = 0
+
+      while (pos < batchBuf.byteLength) {
+        if (dc.bufferedAmount > BUFFER_LIMIT) {
+          await waitForBufferDrain(dc)
+        }
+        if (dc.readyState !== 'open') return
+        const end = Math.min(batchBuf.byteLength, pos + CHUNK_SIZE)
+        const chunkLen = end - pos
+        dc.send(new Uint8Array(batchBuf, pos, chunkLen))
+        pos = end
+        offset += chunkLen
+        const pct = file.size ? Math.min(100, Math.round((offset / file.size) * 100)) : 100
+        if (pct !== lastPct) {
+          lastPct = pct
+          setProgress({ name: file.name, pct })
+        }
       }
-      const slice = file.slice(offset, offset + CHUNK_SIZE)
-      const buf = await slice.arrayBuffer()
-      dc.send(buf)
-      offset += buf.byteLength
-      setProgress({ name: file.name, pct: Math.min(100, Math.round((offset / file.size) * 100)) })
     }
     dc.send(JSON.stringify({ type: 'file-end' }))
     setSentFiles((prev) => [{ id: `${Date.now()}-${Math.random()}`, name: file.name, size: file.size }, ...prev])
@@ -356,6 +419,7 @@ export default function LocalDrop({
               type="button"
               onClick={() => {
                 cleanup()
+                resetSessionState()
                 setStatus('idle')
                 setMode('send')
               }}
@@ -371,6 +435,7 @@ export default function LocalDrop({
               type="button"
               onClick={() => {
                 cleanup()
+                resetSessionState()
                 setStatus('idle')
                 setMode('receive')
               }}
@@ -462,6 +527,8 @@ export default function LocalDrop({
                 <button
                   onClick={() => {
                     cleanup()
+                    resetSessionState()
+                    setCode('')
                     setStatus('idle')
                   }}
                   className="text-[12px] underline"
