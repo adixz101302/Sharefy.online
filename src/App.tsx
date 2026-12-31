@@ -642,7 +642,7 @@ function Landing({
                 ['Is it free?', 'Yes. No sign-up, no paywall, no ads. Open the link, type, done.'],
                 [
                   'Who can see my share?',
-                  'Anyone who has the 6-letter link code. Codes are random, and you can add an optional password lock for end-to-end encrypted rooms.',
+                  'Anyone who has the 6-letter link code. To protect sensitive files, type a password in the room’s File password box before attaching (max 50 MB) — the file is encrypted in your browser before upload and requires the password to download.',
                 ],
                 [
                   'How long does a share last?',

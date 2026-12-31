@@ -360,7 +360,7 @@ export default function RoomWorkspace({
                         {f.name}
                       </p>
                       <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {formatBytes(f.size)} · shared by anyone who has this link
+                        {formatBytes(f.size)} · {f.encrypted ? '🔒 Encrypted · ' : ''}shared by anyone who has this link
                       </p>
                     </div>
                     <button onClick={() => downloadSharedFile(f)} className={ghost}>
@@ -405,11 +405,13 @@ export default function RoomWorkspace({
               />
               <input
                 type="password"
+                autoComplete="new-password"
                 value={filePassword}
                 onChange={(e) => setFilePassword(e.target.value)}
-                placeholder="Lock password (opt)"
-                aria-label="Optional file password"
-                className="h-8 w-32 sm:w-36 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-[12px] text-zinc-800 placeholder:text-zinc-400 outline-none focus:border-violet-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
+                placeholder="File password (opt)"
+                title="Optional: type a password before attaching to encrypt files in your browser (max 50 MB)"
+                aria-label="Optional file encryption password"
+                className="h-8 w-36 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-[12px] text-zinc-800 placeholder:text-zinc-400 outline-none focus:border-violet-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
               />
               <button
                 onClick={() => fileInputRef.current?.click()}
@@ -449,6 +451,11 @@ export default function RoomWorkspace({
               )}
             </div>
           </footer>
+          {filePassword.trim() && (
+            <div className="border-t border-violet-500/20 bg-violet-500/5 px-4 py-2 text-[11px] text-violet-700 dark:text-violet-300">
+              🔒 Attached files will be encrypted in your browser before upload (max 50 MB). Recipients will need this password to download.
+            </div>
+          )}
         </div>
 
         {room.error && (
@@ -458,7 +465,7 @@ export default function RoomWorkspace({
         )}
         <p className="mt-5 text-center text-[12px] text-zinc-500 dark:text-zinc-400">
           {room.enabled
-            ? `Shares sync live · links expire after ${TTL_LABEL}`
+            ? `Shares sync live · links expire after ${TTL_LABEL} · enter a file password before attaching to encrypt (max 50 MB)`
             : 'Firebase not configured — running offline'}
         </p>
       </div>
